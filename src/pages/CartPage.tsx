@@ -88,6 +88,7 @@ export function CartPage() {
 
   const handlePrepareOrder = async (e: FormEvent) => {
     e.preventDefault()
+    if (submitting) return
     setOrderError(null)
     setPreparedDraft(null)
 
@@ -101,6 +102,10 @@ export function CartPage() {
     }
     if (customerPhone.replace(/[^\d]/g, '').length < 8) {
       setOrderError('Please enter a valid 10-digit mobile / WhatsApp number.')
+      return
+    }
+    if (customerEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())) {
+      setOrderError('Please provide a valid email address.')
       return
     }
     if (address.trim().length < 5 || city.trim().length < 2 || stateName.trim().length < 2 || pincode.trim().length < 4) {

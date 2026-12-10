@@ -100,13 +100,13 @@ export function HomePage() {
   return (
     <div className="divide-y divide-linen/70">
       {/* 2 & 3. Animated Hero Section + 3D Floating Gift Product Showcase */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-ivory via-ivory to-ivory-deep/60 py-14 sm:py-20 lg:py-24">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+      <section className="relative overflow-hidden bg-gradient-to-b from-ivory via-ivory to-ivory-deep/60 py-8 sm:py-16 lg:py-22">
+        <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
           <motion.div
             initial={{ opacity: 0.94, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35 }}
-            className="min-w-0 space-y-7 lg:col-span-6"
+            className="min-w-0 space-y-5 sm:space-y-7 lg:col-span-6"
           >
             <span className="inline-flex items-center gap-2 rounded-full border border-champagne/40 bg-white px-4 py-1.5 text-xs font-semibold tracking-widest text-champagne-dark uppercase shadow-2xs">
               <Sparkles className="h-3.5 w-3.5 shrink-0" />

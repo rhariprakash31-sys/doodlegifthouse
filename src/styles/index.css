@@ -38,4 +38,9 @@
   .font-display {
     font-family: var(--font-serif);
   }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-champagne-dark);
+    outline-offset: 2px;
+  }
 }

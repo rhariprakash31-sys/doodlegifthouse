@@ -22,8 +22,8 @@ export function sanitizeCatalogDescription(raw: string): string {
     .replace(/\s+/g, ' ')
     .trim()
 
-  // Fix awkward mid-sentence truncations ending with commas or partial words near scraper limits
-  if (text.length > 180 && !/[.!?)]$/.test(text)) {
+  // Fix awkward mid-sentence truncations ending with commas or partial words
+  if ((text.length > 180 || /[,;:]$/.test(text)) && !/[.!?)]$/.test(text)) {
     const lastPeriod = Math.max(text.lastIndexOf('. '), text.lastIndexOf('! '), text.lastIndexOf('? '))
     if (lastPeriod > text.length * 0.45) {
       text = text.slice(0, lastPeriod + 1).trim()

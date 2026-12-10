@@ -11,8 +11,18 @@ function upsertMetaTag(attr: 'name' | 'property', key: string, content: string):
   el.setAttribute('content', content)
 }
 
+function upsertCanonicalLink(url: string): void {
+  let link = document.querySelector('link[rel="canonical"]')
+  if (!link) {
+    link = document.createElement('link')
+    link.setAttribute('rel', 'canonical')
+    document.head.appendChild(link)
+  }
+  link.setAttribute('href', url)
+}
+
 /**
- * Updates browser document title, meta description, and Open Graph tags per route.
+ * Updates browser document title, canonical link, meta description, and Open Graph tags per route.
  */
 export function useDocumentTitle(pageTitle: string, description?: string): void {
   useEffect(() => {
@@ -20,6 +30,10 @@ export function useDocumentTitle(pageTitle: string, description?: string): void 
     document.title = fullTitle
     upsertMetaTag('property', 'og:title', fullTitle)
     upsertMetaTag('name', 'twitter:title', fullTitle)
+
+    const canonicalUrl = `${window.location.origin}${window.location.pathname}`
+    upsertCanonicalLink(canonicalUrl)
+    upsertMetaTag('property', 'og:url', canonicalUrl)
 
     if (description) {
       upsertMetaTag('name', 'description', description)

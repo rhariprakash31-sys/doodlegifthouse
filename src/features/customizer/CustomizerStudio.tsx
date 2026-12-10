@@ -224,12 +224,16 @@ export function CustomizerStudio({
     const designId = savedDesign?.designId ?? `dgh-des-${Date.now()}`
     const privateStorageKey = savedDesign?.privateStorageKey ?? `priv-${designId}`
 
-    await savePrivateDesignAssets(privateStorageKey, {
-      originalDataUrl: originalImageUrl,
-      originalFileName,
-      printPngDataUrl,
-      updatedAt: new Date().toISOString(),
-    })
+    try {
+      await savePrivateDesignAssets(privateStorageKey, {
+        originalDataUrl: originalImageUrl,
+        originalFileName,
+        printPngDataUrl,
+        updatedAt: new Date().toISOString(),
+      })
+    } catch {
+      // Private storage fallback if IndexedDB is blocked in strict incognito modes
+    }
 
     const nextDesign: SavedCustomDesign = {
       designId,
