@@ -69,7 +69,7 @@ function AdminSignInScreen() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@doodlegifthouse.com"
+              placeholder="Enter authorized admin email"
               className="mt-1.5 w-full rounded-xl border border-linen bg-ivory px-4 py-2.5 text-sm text-charcoal focus:border-champagne focus:outline-none"
             />
           </div>

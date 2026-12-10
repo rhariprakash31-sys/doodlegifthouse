@@ -1,10 +1,21 @@
 import { useState, type FormEvent } from 'react'
-import { AlertTriangle, Check, Clock, Copy, ExternalLink, MapPin, MessageCircle, Send } from 'lucide-react'
-import { Link } from 'react-router'
+import {
+  AlertTriangle,
+  Camera,
+  Check,
+  Clock,
+  Copy,
+  ExternalLink,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Send,
+} from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { BUSINESS_INFO } from '@/config/business'
 import { useSiteContent } from '@/features/siteContent/useSiteContent'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { env } from '@/lib/env'
 import { buildWhatsAppChatUrl } from '@/services/whatsapp'
 
 type EnquiryDivision = 'personalised_gift' | 'blank_supplies' | 'corporate_bulk'
@@ -12,7 +23,7 @@ type EnquiryDivision = 'personalised_gift' | 'blank_supplies' | 'corporate_bulk'
 export function ContactPage() {
   useDocumentTitle('Contact & Bulk Quotes')
   const { getText } = useSiteContent()
-  const whatsappUrl = buildWhatsAppChatUrl(`Hello ${env.brandName}, I have an enquiry.`)
+  const whatsappUrl = buildWhatsAppChatUrl(`Hello ${BUSINESS_INFO.name}, I have an enquiry.`)
 
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -22,7 +33,7 @@ export function ContactPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [preparedEnquiry, setPreparedEnquiry] = useState<{
     text: string
-    whatsappHref: string | null
+    whatsappHref: string
   } | null>(null)
   const [copied, setCopied] = useState(false)
 
@@ -52,7 +63,7 @@ export function ContactPage() {
           : 'Division A — Personalised Gift Enquiry'
 
     const formatted = [
-      `Hello ${env.brandName},`,
+      `DOODLE GIFT HOUSE – STUDIO ENQUIRY`,
       `Enquiry Type: ${divisionLabel}`,
       `Name: ${name.trim()}`,
       `Phone / WhatsApp: ${phone.trim()}`,
@@ -66,9 +77,6 @@ export function ContactPage() {
 
     const href = buildWhatsAppChatUrl(formatted)
     setPreparedEnquiry({ text: formatted, whatsappHref: href })
-    if (href) {
-      window.open(href, '_blank', 'noopener,noreferrer')
-    }
   }
 
   const handleCopy = async () => {
@@ -81,62 +89,102 @@ export function ContactPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-12 px-4 py-12 sm:px-6 lg:px-8">
       <PageHeader
-        eyebrow="Concierge & Bulk Quotes"
-        title="Contact DOODLE GIFT HOUSE"
-        description="Reach our gifting stylists for custom keepsake proofs or our B2B desk for wholesale sublimation carton rates."
+        eyebrow={`${BUSINESS_INFO.name} • ${BUSINESS_INFO.tagline}`}
+        title={`Contact ${BUSINESS_INFO.displayName}`}
+        description="Reach our gifting stylists for custom keepsake proofs, wholesale sublimation carton pricing, or studio visits in Coimbatore."
       />
 
-      <div className="grid gap-6 md:grid-cols-3">
-        <div className="rounded-3xl border border-linen bg-white p-7 shadow-2xs">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sage-soft text-sage-dark">
-            <MessageCircle className="h-5 w-5" />
-          </span>
-          <h2 className="font-display mt-4 text-2xl font-semibold text-charcoal">WhatsApp Order Desk</h2>
-          <p className="mt-2 text-sm leading-relaxed text-charcoal-soft">
-            Fastest response for custom photo mockups, corporate hampers, and wholesale blank stock checks.
-          </p>
-          {whatsappUrl ? (
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <div className="flex flex-col justify-between rounded-3xl border border-linen bg-white p-7 shadow-2xs">
+          <div>
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sage-soft text-sage-dark">
+              <MessageCircle className="h-5 w-5" />
+            </span>
+            <h2 className="font-display mt-4 text-2xl font-semibold text-charcoal">WhatsApp &amp; Phone</h2>
+            <p className="mt-2 text-sm leading-relaxed text-charcoal-soft">
+              Chat or call us for 3D proofs, custom gift help, and bulk stock quotes.
+            </p>
             <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-charcoal px-5 py-2.5 text-xs font-semibold tracking-widest text-ivory uppercase transition hover:bg-sage-dark"
+              href={BUSINESS_INFO.phoneHref}
+              className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-charcoal hover:text-champagne-dark"
             >
-              <MessageCircle className="h-4 w-4 text-champagne-light" />
-              Chat on WhatsApp
+              <Phone className="h-4 w-4 text-champagne-dark" />
+              {BUSINESS_INFO.whatsappDisplay}
             </a>
-          ) : (
-            <div className="mt-5 flex flex-wrap gap-2">
-              <a
-                href="#concierge-enquiry"
-                className="inline-flex items-center gap-2 rounded-full bg-charcoal px-4 py-2 text-xs font-semibold tracking-wider text-ivory uppercase transition hover:bg-champagne-dark"
-              >
-                Send Enquiry Below
-              </a>
-              <Link
-                to="/cart"
-                className="inline-flex items-center rounded-full border border-linen bg-ivory px-4 py-2 text-xs font-semibold text-charcoal transition hover:border-champagne"
-              >
-                Open Cart
-              </Link>
-            </div>
-          )}
+          </div>
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-6 inline-flex w-fit items-center gap-2 rounded-full bg-emerald-700 px-5 py-2.5 text-xs font-semibold tracking-widest text-white uppercase transition hover:bg-emerald-800"
+          >
+            <MessageCircle className="h-4 w-4" />
+            Chat on WhatsApp
+          </a>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-3xl border border-linen bg-white p-7 shadow-2xs">
+          <div>
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-champagne/20 text-champagne-dark">
+              <Mail className="h-5 w-5" />
+            </span>
+            <h2 className="font-display mt-4 text-2xl font-semibold text-charcoal">Email &amp; Instagram</h2>
+            <p className="mt-2 text-sm leading-relaxed text-charcoal-soft">
+              Share high-resolution corporate logos or follow our daily print showcases.
+            </p>
+            <a
+              href={BUSINESS_INFO.emailHref}
+              className="mt-3 block truncate text-sm font-semibold text-charcoal underline decoration-champagne/60 underline-offset-4 hover:text-champagne-dark"
+            >
+              {BUSINESS_INFO.email}
+            </a>
+          </div>
+          <a
+            href={BUSINESS_INFO.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-6 inline-flex w-fit items-center gap-2 rounded-full border border-linen bg-ivory px-5 py-2.5 text-xs font-semibold tracking-wider text-charcoal uppercase transition hover:border-champagne"
+          >
+            <Camera className="h-4 w-4 text-champagne-dark" />
+            {BUSINESS_INFO.instagramHandle}
+          </a>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-3xl border border-linen bg-white p-7 shadow-2xs">
+          <div>
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-ivory-deep text-charcoal">
+              <MapPin className="h-5 w-5" />
+            </span>
+            <h2 className="font-display mt-4 text-2xl font-semibold text-charcoal">Studio Address</h2>
+            <address className="mt-2 text-sm leading-relaxed text-charcoal-soft not-italic">
+              <strong className="block font-semibold text-charcoal">{BUSINESS_INFO.name}</strong>
+              {BUSINESS_INFO.addressLines.map((line) => (
+                <span key={line} className="block">
+                  {line}
+                </span>
+              ))}
+            </address>
+          </div>
+          <a
+            href={BUSINESS_INFO.mapsDirectionsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-6 inline-flex w-fit items-center gap-2 rounded-full bg-charcoal px-5 py-2.5 text-xs font-semibold tracking-wider text-ivory uppercase transition hover:bg-champagne-dark"
+          >
+            Get Directions
+            <ExternalLink className="h-3.5 w-3.5 text-champagne-light" />
+          </a>
         </div>
 
         <div className="rounded-3xl border border-linen bg-white p-7 shadow-2xs">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-champagne/20 text-champagne-dark">
             <Clock className="h-5 w-5" />
           </span>
-          <h2 className="font-display mt-4 text-2xl font-semibold text-charcoal">Studio Hours</h2>
+          <h2 className="font-display mt-4 text-2xl font-semibold text-charcoal">Studio Hours &amp; Dispatch</h2>
           <p className="mt-2 text-sm leading-relaxed text-charcoal-soft">{getText('studio_hours')}</p>
-        </div>
-
-        <div className="rounded-3xl border border-linen bg-white p-7 shadow-2xs">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-ivory-deep text-charcoal">
-            <MapPin className="h-5 w-5" />
-          </span>
-          <h2 className="font-display mt-4 text-2xl font-semibold text-charcoal">Pan-India Dispatch</h2>
-          <p className="mt-2 text-sm leading-relaxed text-charcoal-soft">{getText('dispatch_info')}</p>
+          <p className="mt-3 border-t border-linen pt-3 text-xs leading-relaxed text-charcoal-soft">
+            {getText('dispatch_info')}
+          </p>
         </div>
       </div>
 
@@ -144,7 +192,7 @@ export function ContactPage() {
         id="concierge-enquiry"
         className="grid gap-8 rounded-3xl border border-linen bg-white p-6 shadow-2xs sm:p-10 lg:grid-cols-12"
       >
-        <div className="space-y-4 lg:col-span-5">
+        <div className="min-w-0 space-y-4 lg:col-span-5">
           <p className="text-xs font-semibold tracking-[0.22em] text-champagne-dark uppercase">
             Direct Studio Brief
           </p>
@@ -152,8 +200,9 @@ export function ContactPage() {
             Request a Custom Mockup or Wholesale Quote
           </h2>
           <p className="text-sm leading-relaxed text-charcoal-soft">
-            Prepare a structured enquiry with quantities, target delivery dates, or blank machine requirements. Submit
-            to open WhatsApp directly or copy your brief for our concierge desk.
+            Prepare a structured enquiry with quantities, target delivery dates, or blank machine requirements. Review
+            your formatted brief, copy it, or open it directly in WhatsApp to send to{' '}
+            <strong className="text-charcoal">{BUSINESS_INFO.whatsappDisplay}</strong>.
           </p>
           <ul className="space-y-2 border-t border-linen pt-4 text-xs text-charcoal-soft">
             <li>&bull; Individual personalised gifts: 1+ unit custom studio proofs</li>
@@ -162,7 +211,7 @@ export function ContactPage() {
           </ul>
         </div>
 
-        <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs lg:col-span-7">
+        <form noValidate onSubmit={handleSubmit} className="min-w-0 space-y-4 text-xs lg:col-span-7">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="contact-name" className="block font-semibold text-charcoal uppercase">
@@ -254,22 +303,22 @@ export function ContactPage() {
 
           {preparedEnquiry ? (
             <div className="space-y-3 rounded-2xl border border-champagne/50 bg-ivory-deep p-4">
-              <p className="font-semibold text-charcoal">Formatted Studio Enquiry Brief Ready</p>
+              <p className="font-semibold text-charcoal">
+                Formatted Enquiry Ready — Review and send manually in WhatsApp
+              </p>
               <pre className="max-h-40 overflow-auto rounded-xl border border-linen bg-white p-3 font-mono text-[11px] whitespace-pre-wrap text-charcoal">
                 {preparedEnquiry.text}
               </pre>
               <div className="flex flex-wrap gap-2">
-                {preparedEnquiry.whatsappHref ? (
-                  <a
-                    href={preparedEnquiry.whatsappHref}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    Open in WhatsApp
-                  </a>
-                ) : null}
+                <a
+                  href={preparedEnquiry.whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  Open in WhatsApp ({BUSINESS_INFO.whatsappDisplay})
+                </a>
                 <button
                   type="button"
                   onClick={handleCopy}

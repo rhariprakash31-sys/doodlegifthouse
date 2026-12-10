@@ -1,6 +1,7 @@
+import { BUSINESS_INFO } from '@/config/business'
 import { env } from '@/lib/env'
-import { getUnitPriceInr } from '@/lib/pricing'
-import type { CartItem } from '@/types'
+import { formatProductPriceSummary, getUnitPriceInr } from '@/lib/pricing'
+import type { CartItem, CatalogProduct, ProductVariant } from '@/types'
 
 export type OrderingMethod = 'finished_gifts' | 'blank_products' | 'wholesale_enquiry' | 'mixed'
 
@@ -25,9 +26,9 @@ export interface WhatsAppOrderContext {
   hasQuoteItems: boolean
 }
 
-export function buildWhatsAppChatUrl(prefilledMessage?: string): string | null {
-  if (!env.isWhatsappConfigured) return null
-  const base = `https://wa.me/${env.whatsappNumber}`
+export function buildWhatsAppChatUrl(prefilledMessage?: string): string {
+  const digits = env.whatsappNumber || BUSINESS_INFO.whatsappNumberDigits
+  const base = `https://wa.me/${digits}`
   return prefilledMessage ? `${base}?text=${encodeURIComponent(prefilledMessage)}` : base
 }
 
@@ -42,21 +43,44 @@ export function buildWhatsAppOrderSummaryText(
   items: CartItem[],
   ctx: WhatsAppOrderContext,
 ): string {
-  const lines = items.map((item, idx) => {
+  const productBlocks = items.map((item, idx) => {
     const unitPrice = getUnitPriceInr(item.product, item.variantId)
-    const linePrice =
+    const unitPriceLabel =
+      unitPrice !== null ? `INR ${unitPrice.toLocaleString('en-IN')}` : 'Custom Quote'
+    const lineSubtotalLabel =
       unitPrice !== null
         ? `INR ${(unitPrice * item.quantity).toLocaleString('en-IN')}`
         : 'Custom Quote'
-    const divisionTag =
-      item.product.division === 'blank' ? 'Division B Blank' : 'Division A Personalised'
-    const variantPart = item.variantTitle ? ` | Variant: ${item.variantTitle}` : ''
-    const designPart = item.customDesign
-      ? ` | Custom Design: ${item.customDesign.designId} (${item.customDesign.printDimensions.width}x${item.customDesign.printDimensions.height}px)`
-      : ''
-    const notePart = item.customNote ? ` | Note: ${item.customNote}` : ''
 
-    return `${idx + 1}. ${item.product.name} [${item.product.productType} • ${divisionTag}]${variantPart} x ${item.quantity} — ${linePrice}${designPart}${notePart}`
+    const divisionTag =
+      item.product.division === 'blank' ? 'Division B — Blank' : 'Division A — Personalised'
+
+    const personalisationParts: string[] = []
+    if (item.variantTitle) personalisationParts.push(`Variant: ${item.variantTitle}`)
+    if (item.customDesign) {
+      personalisationParts.push(
+        `Studio Design ID: ${item.customDesign.designId} (${item.customDesign.printDimensions.width}x${item.customDesign.printDimensions.height}px)`,
+      )
+      if (item.customDesign.config.primaryText) {
+        personalisationParts.push(`Text: "${item.customDesign.config.primaryText}"`)
+      }
+      if (item.customDesign.config.secondaryText) {
+        personalisationParts.push(`Subtext: "${item.customDesign.config.secondaryText}"`)
+      }
+    }
+    if (item.customNote) personalisationParts.push(item.customNote)
+
+    const personalisationDetails =
+      personalisationParts.length > 0 ? personalisationParts.join(' | ') : 'Standard / None specified'
+
+    return [
+      `${idx + 1}. Product Name: ${item.product.name}`,
+      `   Product Type: ${item.product.productType} (${divisionTag})`,
+      `   Quantity: ${item.quantity}`,
+      `   Unit Price: ${unitPriceLabel}`,
+      `   Subtotal: ${lineSubtotalLabel}`,
+      `   Personalisation Details: ${personalisationDetails}`,
+    ].join('\n')
   })
 
   const shippingLine =
@@ -69,31 +93,27 @@ export function buildWhatsAppOrderSummaryText(
   const totalLine =
     ctx.totalInr !== null
       ? ctx.hasQuoteItems
-        ? `Estimated Total (priced items + shipping): INR ${ctx.totalInr.toLocaleString('en-IN')} + custom quote items`
-        : `Estimated Total: INR ${ctx.totalInr.toLocaleString('en-IN')}`
-      : 'Estimated Total: Pending custom quote'
+        ? `INR ${ctx.totalInr.toLocaleString('en-IN')} + Custom Quote Items`
+        : `INR ${ctx.totalInr.toLocaleString('en-IN')}`
+      : 'Pending Custom Quote'
 
   return [
-    `Hello ${env.brandName},`,
-    ctx.orderNumber
-      ? `Order ID: ${ctx.orderNumber} (Awaiting Manual Confirmation)`
-      : 'New Order Summary (Pending Studio Confirmation)',
+    'DOODLE GIFT HOUSE – NEW ORDER',
+    `Order Reference: ${ctx.orderNumber ?? 'Pending Studio Reference'}`,
     `Order Type: ${formatOrderingMethodLabel(ctx.orderingMethod)}`,
+    `Customer Name: ${ctx.customerName}`,
+    `Customer Phone: ${ctx.customerPhone}`,
+    ctx.customerEmail ? `Customer Email: ${ctx.customerEmail}` : '',
+    `Delivery Address: ${ctx.shippingAddress.address}, ${ctx.shippingAddress.city}, ${ctx.shippingAddress.state} - ${ctx.shippingAddress.pincode}`,
     '',
-    'ITEMS:',
-    ...lines,
+    'Products:',
+    ...productBlocks,
     '',
     `Subtotal: ${ctx.subtotalInr > 0 ? `INR ${ctx.subtotalInr.toLocaleString('en-IN')}` : 'Custom Quote'}`,
     shippingLine,
-    totalLine,
-    'Payment Status: Unpaid (Confirm final amount before payment)',
-    '',
-    'CUSTOMER & DELIVERY DETAILS:',
-    `Name: ${ctx.customerName}`,
-    `Mobile: ${ctx.customerPhone}`,
-    ctx.customerEmail ? `Email: ${ctx.customerEmail}` : '',
-    `Address: ${ctx.shippingAddress.address}, ${ctx.shippingAddress.city}, ${ctx.shippingAddress.state} - ${ctx.shippingAddress.pincode}`,
-    ctx.customerNote ? `Order Notes: ${ctx.customerNote}` : '',
+    `Additional Instructions: ${ctx.customerNote?.trim() ? ctx.customerNote.trim() : 'None'}`,
+    `Total Amount: ${totalLine}`,
+    'Status: Pending Manual Review (Customer reviews and sends in WhatsApp; payment confirmed after studio verification)',
   ]
     .filter(Boolean)
     .join('\n')
@@ -102,7 +122,38 @@ export function buildWhatsAppOrderSummaryText(
 export function buildWhatsAppOrderUrl(
   items: CartItem[],
   ctx: WhatsAppOrderContext,
-): string | null {
+): string {
   const message = buildWhatsAppOrderSummaryText(items, ctx)
   return buildWhatsAppChatUrl(message)
+}
+
+export function buildProductEnquiryWhatsAppUrl(params: {
+  product: CatalogProduct
+  variant?: ProductVariant
+  quantity: number
+  customNote?: string
+}): string {
+  const priceSummary = formatProductPriceSummary(params.product)
+  const unitPrice =
+    params.variant && params.variant.priceInr !== null && params.product.division === 'blank'
+      ? `INR ${params.variant.priceInr.toLocaleString('en-IN')}`
+      : priceSummary.primaryLabel
+
+  const msg = [
+    'DOODLE GIFT HOUSE – PRODUCT ENQUIRY',
+    `Product Name: ${params.product.name}`,
+    `SKU: ${params.variant?.sku ?? params.product.sku}`,
+    `Product Type: ${params.product.productType}`,
+    params.variant && params.variant.title !== 'Default Title'
+      ? `Variant: ${params.variant.title}`
+      : '',
+    `Quantity Requested: ${params.quantity} (MOQ: ${params.product.minOrderQty})`,
+    `Reference Price: ${unitPrice}`,
+    params.customNote?.trim() ? `Personalisation Details: ${params.customNote.trim()}` : '',
+    'Please share availability, customisation turnaround, and dispatch details.',
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+  return buildWhatsAppChatUrl(msg)
 }

@@ -79,14 +79,19 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
         return false
       }
       const check = await verifyAdminRecord(data.user.id)
+      if (!check.isAdmin) {
+        await supabase.auth.signOut()
+        setUser(null)
+        setIsAdmin(false)
+        setAdminRole(null)
+        setLoading(false)
+        setError('Access denied: this account is not authorized as an active administrator.')
+        return false
+      }
       setUser(data.user)
       setIsAdmin(check.isAdmin)
       setAdminRole(check.role)
       setLoading(false)
-      if (!check.isAdmin) {
-        setError('Signed in, but this account is not registered as an active admin in admin_users.')
-        return false
-      }
       return true
     }
 

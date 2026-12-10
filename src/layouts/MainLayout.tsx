@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Outlet, useLocation } from 'react-router'
 import { Footer } from '@/components/navigation/Footer'
 import { Navbar } from '@/components/navigation/Navbar'
+import { FloatingWhatsAppButton } from '@/components/ui/FloatingWhatsAppButton'
 import { WishlistDrawer } from '@/features/wishlist/WishlistDrawer'
 
 export function MainLayout() {
@@ -29,6 +30,7 @@ export function MainLayout() {
         </motion.main>
       </AnimatePresence>
       <Footer />
+      <FloatingWhatsAppButton />
     </div>
   )
 }

@@ -13,10 +13,10 @@ import {
 } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { PlaceholderVisual } from '@/components/ui/PlaceholderVisual'
+import { BUSINESS_INFO } from '@/config/business'
 import { useCart } from '@/features/cart/useCart'
 import { WhatsAppOrderNotice } from '@/features/orders/WhatsAppOrderNotice'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { env } from '@/lib/env'
 import { getUnitPriceInr } from '@/lib/pricing'
 import { loadPrivateDesignAssets } from '@/lib/privateDesignStore'
 import { isSupabaseConfigured } from '@/lib/supabase'
@@ -634,8 +634,8 @@ export function CartPage() {
 
                 <p className="text-charcoal-soft">
                   {preparedDraft.persistedToSupabase
-                    ? 'Validated & saved in Supabase. Send the WhatsApp message below so our studio can manually verify and confirm your final amount.'
-                    : 'Local WhatsApp draft ready (connect Supabase in .env.local to save server orders). Sending opens WhatsApp only — no payment has been collected yet.'}
+                    ? 'Validated & saved in Supabase. Click Open WhatsApp below to review the pre-filled message and send it manually.'
+                    : 'Local order summary ready. Click Open WhatsApp below to review your summary and send it manually — no payment collected yet.'}
                 </p>
 
                 <pre className="max-h-44 overflow-auto rounded-2xl border border-linen bg-white p-3 font-mono text-[11px] whitespace-pre-wrap text-charcoal">
@@ -647,11 +647,11 @@ export function CartPage() {
                     <a
                       href={preparedDraft.whatsappUrl}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
-                      Open WhatsApp ({env.whatsappNumber})
+                      Open WhatsApp ({BUSINESS_INFO.whatsappDisplay})
                     </a>
                   ) : (
                     <div className="w-full rounded-xl border border-champagne/40 bg-white p-3 text-[11px] leading-relaxed text-charcoal-soft">

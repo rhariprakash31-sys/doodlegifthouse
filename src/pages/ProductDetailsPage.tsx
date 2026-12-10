@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, CheckCircle2, Heart, Plus, Sparkles, Truck } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Heart, MessageCircle, Plus, Sparkles, Truck } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { PreviewCanvas } from '@/components/three/PreviewCanvas'
 import type { ViewingAngle } from '@/components/three/viewerConstants'
@@ -14,6 +14,7 @@ import { useWishlist } from '@/features/wishlist/useWishlist'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatProductPriceSummary, getVariantPriceLabel } from '@/lib/pricing'
 import { formatMoqLabel, sanitizeCatalogDescription } from '@/lib/text'
+import { buildProductEnquiryWhatsAppUrl } from '@/services/whatsapp'
 import type { CatalogProduct } from '@/types'
 
 const GALLERY_ANGLES: ViewingAngle[] = ['studio', 'side', 'back']
@@ -375,6 +376,20 @@ function ProductDetailsContent({ product }: { product: CatalogProduct }) {
                   <Plus className="h-4 w-4 text-champagne-light" />
                   {addedFeedback ? 'Added to Cart' : 'Add to WhatsApp Cart'}
                 </button>
+                <a
+                  href={buildProductEnquiryWhatsAppUrl({
+                    product,
+                    variant: activeVariant,
+                    quantity,
+                    customNote,
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-emerald-700/30 bg-emerald-700 px-5 py-3.5 text-xs font-semibold tracking-widest text-white uppercase transition hover:bg-emerald-800"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Enquire on WhatsApp
+                </a>
                 <Link
                   to="/cart"
                   className="inline-flex items-center justify-center rounded-full border border-linen bg-ivory px-6 py-3.5 text-xs font-semibold tracking-widest text-charcoal uppercase transition hover:border-champagne"

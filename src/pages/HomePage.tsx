@@ -14,6 +14,7 @@ import {
 import { Link } from 'react-router'
 import { PreviewCanvas } from '@/components/three/PreviewCanvas'
 import { PlaceholderVisual } from '@/components/ui/PlaceholderVisual'
+import { BUSINESS_INFO } from '@/config/business'
 import { categoryTiles } from '@/data/categories'
 import { instagramGallery, personalisationSteps, testimonials } from '@/data/homepage'
 import { useCatalog } from '@/features/catalog/useCatalog'
@@ -498,13 +499,13 @@ export function HomePage() {
               </h2>
             </div>
             <a
-              href="https://instagram.com"
+              href={BUSINESS_INFO.instagramUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-2 text-xs font-semibold tracking-widest text-charcoal uppercase hover:text-champagne-dark"
             >
               <Camera className="h-4 w-4 text-champagne-dark" />
-              Follow on Instagram
+              Follow {BUSINESS_INFO.instagramHandle}
             </a>
           </div>
 
