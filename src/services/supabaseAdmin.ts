@@ -321,6 +321,10 @@ export async function fetchImagesForProduct(productId: string): Promise<AdminPro
   return (data ?? []) as AdminProductImageRecord[]
 }
 
+const ALLOWED_ADMIN_IMAGE_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp'])
+const MAX_ADMIN_IMAGE_BYTES = 8 * 1024 * 1024
+const MAX_ADMIN_MODEL_BYTES = 25 * 1024 * 1024
+
 export async function uploadAdminProductImage(
   productId: string,
   file: File,
@@ -328,6 +332,12 @@ export async function uploadAdminProductImage(
   isPrimary: boolean,
 ): Promise<{ error: string | null }> {
   if (!supabase) return { error: 'Supabase not configured.' }
+  if (!ALLOWED_ADMIN_IMAGE_TYPES.has(file.type.toLowerCase())) {
+    return { error: 'Only JPG, PNG, or WEBP images are allowed.' }
+  }
+  if (file.size <= 0 || file.size > MAX_ADMIN_IMAGE_BYTES) {
+    return { error: 'Product image size must be under 8 MB.' }
+  }
   const path = `${productId}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
   const up = await uploadPublicCatalogAsset('product-images', path, file)
   if (up.error || !up.publicUrl) return { error: up.error ?? 'Upload failed.' }
@@ -365,6 +375,13 @@ export async function uploadAdminProductModel(
   file: File,
 ): Promise<{ error: string | null }> {
   if (!supabase) return { error: 'Supabase not configured.' }
+  const lower = file.name.toLowerCase()
+  if (!lower.endsWith('.glb') && !lower.endsWith('.gltf')) {
+    return { error: 'Only .GLB or .GLTF 3D model files are allowed.' }
+  }
+  if (file.size <= 0 || file.size > MAX_ADMIN_MODEL_BYTES) {
+    return { error: '3D model file size must be under 25 MB.' }
+  }
   const path = `${productId}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
   const up = await uploadPublicCatalogAsset('product-models', path, file)
   if (up.error || !up.publicUrl) return { error: up.error ?? '3D model upload failed.' }

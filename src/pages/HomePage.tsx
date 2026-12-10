@@ -168,7 +168,7 @@ export function HomePage() {
               modelType={activePreset.id}
               accentColor={activePreset.accent}
               label={activePreset.subtitle}
-              heightClassName="h-72 sm:h-[420px]"
+              heightClassName="h-64 sm:h-[420px]"
             />
 
             <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">

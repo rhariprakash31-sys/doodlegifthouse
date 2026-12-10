@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AdminAuthProvider } from '@/features/auth/AdminAuthProvider'
 import { CartProvider } from '@/features/cart/CartContext'
 import { CatalogProvider } from '@/features/catalog/CatalogContext'
@@ -79,8 +79,11 @@ export function App() {
                       <Route path="customize/:slug" element={<CustomizePage />} />
                       <Route path="contact" element={<ContactPage />} />
                       <Route path="cart" element={<CartPage />} />
+                      <Route path="dashboard" element={<Navigate to="/admin" replace />} />
+                      <Route path="admin/login" element={<AdminLayout />} />
                       <Route path="admin" element={<AdminLayout />}>
                         <Route index element={<AdminOverviewView />} />
+                        <Route path="dashboard" element={<Navigate to="/admin" replace />} />
                         <Route path="products" element={<AdminProductsView />} />
                         <Route path="categories" element={<AdminCategoriesView />} />
                         <Route path="orders" element={<AdminOrdersView />} />

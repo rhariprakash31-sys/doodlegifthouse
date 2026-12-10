@@ -607,7 +607,7 @@ export function CartPage() {
                 ) : (
                   <MessageCircle className="h-4 w-4 text-champagne-light" />
                 )}
-                {submitting ? 'Validating Cart on Server...' : 'Place Order & Open WhatsApp'}
+                {submitting ? 'Validating Cart on Server...' : 'Order via WhatsApp'}
               </button>
 
               <button

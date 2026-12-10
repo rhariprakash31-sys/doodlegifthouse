@@ -42,6 +42,8 @@ export function AdminProductsView() {
 
   // Editor state
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [confirmDeleteProduct, setConfirmDeleteProduct] = useState<AdminProductRecord | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [editorOpen, setEditorOpen] = useState(false)
   const [name, setName] = useState('')
   const [sku, setSku] = useState('')
@@ -370,11 +372,7 @@ export function AdminProductsView() {
                     </button>
                     <button
                       type="button"
-                      onClick={async () => {
-                        const res = await deleteAdminProduct(p.id)
-                        if (res.error) setError(res.error)
-                        else await Promise.all([reload(), refreshCatalog()])
-                      }}
+                      onClick={() => setConfirmDeleteProduct(p)}
                       aria-label={`Delete ${p.name}`}
                       className="rounded-full border border-linen p-1.5 text-charcoal-soft hover:bg-red-50 hover:text-red-600"
                     >
@@ -387,6 +385,56 @@ export function AdminProductsView() {
           </tbody>
         </table>
       </div>
+
+      {/* Delete Product Confirmation Modal */}
+      {confirmDeleteProduct ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-delete-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/55 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md space-y-4 rounded-3xl border border-linen bg-white p-6 shadow-2xl">
+            <h2 id="confirm-delete-title" className="font-display text-2xl font-semibold text-charcoal">
+              Confirm Product Deletion
+            </h2>
+            <p className="text-xs leading-relaxed text-charcoal-soft">
+              Are you sure you want to permanently delete{' '}
+              <strong className="text-charcoal">{confirmDeleteProduct.name}</strong> ({confirmDeleteProduct.sku})?
+              This action removes the product and its variants from Supabase.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteProduct(null)}
+                disabled={deleting}
+                className="rounded-full border border-linen bg-ivory px-4 py-2 text-xs font-semibold text-charcoal hover:border-champagne"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={async () => {
+                  const targetId = confirmDeleteProduct.id
+                  setDeleting(true)
+                  const res = await deleteAdminProduct(targetId)
+                  setDeleting(false)
+                  setConfirmDeleteProduct(null)
+                  if (res.error) setError(res.error)
+                  else {
+                    setNotice('Product removed cleanly.')
+                    await Promise.all([reload(), refreshCatalog()])
+                  }
+                }}
+                className="rounded-full bg-red-600 px-5 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {deleting ? 'Deleting...' : 'Delete Permanently'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Add / Edit Product Modal */}
       {editorOpen ? (
