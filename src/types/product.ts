@@ -96,6 +96,7 @@ export interface ProductGalleryItem {
   angle: string
   preset: ModelPreset
   accentHex: string
+  imageUrl?: string | null
 }
 
 export interface CatalogProduct {
@@ -149,6 +150,7 @@ export interface CategoryTile {
   categoryQuery: string
   placeholderLabel: string
   accentHex: string
+  imageUrl?: string
 }
 
 export interface CartItem {

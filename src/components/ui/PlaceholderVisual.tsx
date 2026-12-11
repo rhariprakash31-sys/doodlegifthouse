@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { ModelPreset } from '@/types'
 
 interface PlaceholderVisualProps {
@@ -6,6 +7,8 @@ interface PlaceholderVisualProps {
   accentHex?: string
   aspectClassName?: string
   compact?: boolean
+  imageUrl?: string | null
+  imageAlt?: string
 }
 
 function StudioSilhouette({
@@ -92,8 +95,29 @@ export function PlaceholderVisual({
   accentHex = '#c5a059',
   aspectClassName = 'aspect-[4/3]',
   compact = false,
+  imageUrl,
+  imageAlt,
 }: PlaceholderVisualProps) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const cleanLabel = label.replace(/^Placeholder\s*[•·-]\s*/i, '').replace(/^Temp Category Visual\s*[•·-]\s*/i, '')
+  const showPhoto = Boolean(imageUrl) && failedUrl !== imageUrl
+
+  if (showPhoto && imageUrl) {
+    return (
+      <div
+        className={`relative w-full overflow-hidden rounded-2xl border border-linen bg-ivory-deep ${aspectClassName}`}
+      >
+        <img
+          src={imageUrl}
+          alt={imageAlt || cleanLabel}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailedUrl(imageUrl)}
+          className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.04]"
+        />
+      </div>
+    )
+  }
 
   return (
     <div

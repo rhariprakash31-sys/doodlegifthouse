@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, CheckCircle2, Heart, MessageCircle, Plus, Sparkles, Truck } from 'lucide-react'
+import { ArrowLeft, Box, Camera, CheckCircle2, Heart, MessageCircle, Plus, Sparkles, Truck } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { PreviewCanvas } from '@/components/three/PreviewCanvas'
 import type { ViewingAngle } from '@/components/three/viewerConstants'
@@ -31,6 +31,9 @@ function ProductDetailsContent({ product }: { product: CatalogProduct }) {
   )
   const [selectedGalleryIdx, setSelectedGalleryIdx] = useState(0)
   const [galleryAngleTrigger, setGalleryAngleTrigger] = useState(0)
+  const [mediaViewMode, setMediaViewMode] = useState<'photo' | '3d'>(
+    product.images[0]?.imageUrl ? 'photo' : '3d',
+  )
   const [quantity, setQuantity] = useState(product.minOrderQty)
   const [customNote, setCustomNote] = useState('')
   const [addedFeedback, setAddedFeedback] = useState(false)
@@ -119,14 +122,59 @@ function ProductDetailsContent({ product }: { product: CatalogProduct }) {
 
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="min-w-0 space-y-4 lg:col-span-6">
-            <PreviewCanvas
-              modelType={inferEditorTypeForProduct(product)}
-              accentColor="#faf7f2"
-              label={`${product.name} (${activeGallery?.angle ?? 'Studio View'})`}
-              heightClassName="h-72 sm:h-[420px]"
-              externalAngle={GALLERY_ANGLES[selectedGalleryIdx] ?? 'studio'}
-              externalAngleTrigger={galleryAngleTrigger}
-            />
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex rounded-full border border-linen bg-white p-1">
+                <button
+                  type="button"
+                  onClick={() => setMediaViewMode('photo')}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    mediaViewMode === 'photo'
+                      ? 'bg-charcoal text-ivory'
+                      : 'text-charcoal-soft hover:text-charcoal'
+                  }`}
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                  Product Photo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMediaViewMode('3d')}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    mediaViewMode === '3d'
+                      ? 'bg-charcoal text-ivory'
+                      : 'text-charcoal-soft hover:text-charcoal'
+                  }`}
+                >
+                  <Box className="h-3.5 w-3.5" />
+                  Interactive 3D
+                </button>
+              </div>
+              <span className="text-[11px] font-medium text-charcoal-soft">
+                {activeGallery?.angle ?? 'Studio View'}
+              </span>
+            </div>
+
+            {mediaViewMode === 'photo' && activeGallery?.imageUrl ? (
+              <div className="overflow-hidden rounded-3xl border border-linen bg-white p-3 shadow-sm">
+                <PlaceholderVisual
+                  label={activeGallery.angle}
+                  preset={activeGallery.preset}
+                  accentHex={activeGallery.accentHex}
+                  imageUrl={activeGallery.imageUrl}
+                  imageAlt={`${product.name} — ${activeGallery.angle}`}
+                  aspectClassName="aspect-[4/3] sm:aspect-[16/11]"
+                />
+              </div>
+            ) : (
+              <PreviewCanvas
+                modelType={inferEditorTypeForProduct(product)}
+                accentColor="#faf7f2"
+                label={`${product.name} (${activeGallery?.angle ?? 'Studio View'})`}
+                heightClassName="h-72 sm:h-[420px]"
+                externalAngle={GALLERY_ANGLES[selectedGalleryIdx] ?? 'studio'}
+                externalAngleTrigger={galleryAngleTrigger}
+              />
+            )}
 
             <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
               {product.images.map((img, idx) => (
@@ -147,6 +195,8 @@ function ProductDetailsContent({ product }: { product: CatalogProduct }) {
                     label={img.angle}
                     preset={img.preset}
                     accentHex={img.accentHex}
+                    imageUrl={img.imageUrl}
+                    imageAlt={`${product.name} — ${img.angle}`}
                     aspectClassName="aspect-[4/3]"
                     compact
                   />

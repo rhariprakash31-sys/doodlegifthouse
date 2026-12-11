@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
+import { resolveCatalogImageUrl } from '@/lib/productImages'
 import type { CatalogProduct, ModelPreset, ProductDivision, ProductVariant, StockStatus } from '@/types'
 
 interface DbVariantRow {
@@ -11,6 +12,14 @@ interface DbVariantRow {
   available: boolean
   weight_grams: number | null
   options: string[] | null
+}
+
+interface DbProductImageRow {
+  id: string
+  image_url: string | null
+  angle_label: string
+  is_primary: boolean
+  sort_order: number
 }
 
 interface DbProductRow {
@@ -45,6 +54,7 @@ interface DbProductRow {
   source_handle: string | null
   tags: string[] | null
   product_variants?: DbVariantRow[]
+  product_images?: DbProductImageRow[]
 }
 
 function mapDbRowToProduct(row: DbProductRow): CatalogProduct {
@@ -58,6 +68,54 @@ function mapDbRowToProduct(row: DbProductRow): CatalogProduct {
     weightGrams: v.weight_grams,
     options: v.options ?? [],
   }))
+
+  const dbImgs = [...(row.product_images ?? [])]
+    .filter((img) => Boolean(img.image_url))
+    .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)
+
+  const fallbackImg = resolveCatalogImageUrl({
+    category: row.category_name,
+    name: row.name,
+    productType: row.product_type,
+    preset: row.model_preset,
+  })
+
+  const images =
+    dbImgs.length > 0
+      ? dbImgs.map((img) => ({
+          id: img.id,
+          label: row.name,
+          angle: img.angle_label || 'Studio View',
+          preset: row.model_preset,
+          accentHex: row.accent_hex,
+          imageUrl: img.image_url,
+        }))
+      : [
+          {
+            id: `${row.id}-img-1`,
+            label: row.name,
+            angle: 'Front Studio View',
+            preset: row.model_preset,
+            accentHex: row.accent_hex,
+            imageUrl: fallbackImg,
+          },
+          {
+            id: `${row.id}-img-2`,
+            label: row.name,
+            angle: 'Side & Wrap Angle',
+            preset: row.model_preset,
+            accentHex: row.accent_hex,
+            imageUrl: fallbackImg,
+          },
+          {
+            id: `${row.id}-img-3`,
+            label: row.name,
+            angle: 'Back / Packaging View',
+            preset: row.model_preset,
+            accentHex: row.accent_hex,
+            imageUrl: fallbackImg,
+          },
+        ]
 
   return {
     id: row.id,
@@ -80,29 +138,7 @@ function mapDbRowToProduct(row: DbProductRow): CatalogProduct {
     minOrderQty: row.min_order_qty,
     moqNote: row.moq_note,
     stockStatus: row.stock_status,
-    images: [
-      {
-        id: `${row.id}-img-1`,
-        label: row.name,
-        angle: 'Front Studio View',
-        preset: row.model_preset,
-        accentHex: row.accent_hex,
-      },
-      {
-        id: `${row.id}-img-2`,
-        label: row.name,
-        angle: 'Side & Wrap Angle',
-        preset: row.model_preset,
-        accentHex: row.accent_hex,
-      },
-      {
-        id: `${row.id}-img-3`,
-        label: row.name,
-        angle: 'Back / Packaging View',
-        preset: row.model_preset,
-        accentHex: row.accent_hex,
-      },
-    ],
+    images,
     specifications: row.specifications ?? {},
     customisationAvailable: row.customisation_available,
     customisationNote: row.customisation_note,
@@ -137,6 +173,9 @@ export async function fetchProductsFromSupabase(): Promise<{
       product_variants (
         id, external_variant_id, title, sku, price_inr, compare_at_inr,
         available, weight_grams, options
+      ),
+      product_images (
+        id, image_url, angle_label, is_primary, sort_order
       )
     `,
     )

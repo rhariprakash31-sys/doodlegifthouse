@@ -218,6 +218,8 @@ export function HomePage() {
                 <PlaceholderVisual
                   label={tile.placeholderLabel}
                   accentHex={tile.accentHex}
+                  imageUrl={tile.imageUrl}
+                  imageAlt={tile.title}
                   aspectClassName="aspect-[5/4]"
                 />
                 <div className="mt-4 space-y-1 px-1">
@@ -410,6 +412,8 @@ export function HomePage() {
                 label="Executive 4-in-1 Corporate Gift Set"
                 preset="giftbox"
                 accentHex="#c5a059"
+                imageUrl="/images/products/corporate-gift.jpg"
+                imageAlt="Executive Corporate Gift Set"
                 aspectClassName="aspect-square"
               />
             </div>
@@ -518,6 +522,8 @@ export function HomePage() {
                 <PlaceholderVisual
                   label={post.caption}
                   accentHex={post.tone === 'sage' ? '#7d8f79' : '#c5a059'}
+                  imageUrl={post.imageUrl}
+                  imageAlt={post.caption}
                   aspectClassName="aspect-square"
                 />
                 <p className="mt-2.5 px-1 text-xs font-medium text-charcoal-soft">{post.handle}</p>

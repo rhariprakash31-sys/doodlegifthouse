@@ -2,6 +2,7 @@ import divisionASupplierBaseRaw from '@/data/divisionASupplierBase.json'
 import divisionBRaw from '@/data/divisionB.json'
 import { divisionACategories, divisionBCategories } from '@/data/categories'
 import { finishedTemplateSeeds } from '@/data/divisionATemplates'
+import { resolveCatalogImageUrl } from '@/lib/productImages'
 import type { CatalogProduct, ModelPreset, ProductDivision, ProductGalleryItem, ProductVariant, StockStatus } from '@/types'
 
 interface RawSupplierRecord {
@@ -34,6 +35,7 @@ function buildPlaceholderGallery(
   name: string,
   preset: ModelPreset,
   accentHex: string,
+  imageUrl?: string,
 ): ProductGalleryItem[] {
   const shortName = name.length > 36 ? `${name.slice(0, 36)}...` : name
   return [
@@ -43,6 +45,7 @@ function buildPlaceholderGallery(
       angle: 'Front Studio View',
       preset,
       accentHex,
+      imageUrl,
     },
     {
       id: `${id}-img-2`,
@@ -50,6 +53,7 @@ function buildPlaceholderGallery(
       angle: 'Specification & Wrap Zone',
       preset,
       accentHex,
+      imageUrl,
     },
     {
       id: `${id}-img-3`,
@@ -57,6 +61,7 @@ function buildPlaceholderGallery(
       angle: 'Packaging View',
       preset,
       accentHex,
+      imageUrl,
     },
   ]
 }
@@ -98,7 +103,18 @@ function hydrateSupplierItem(raw: RawSupplierRecord, division: ProductDivision):
     minOrderQty: raw.minOrderQty,
     moqNote: raw.moqNote,
     stockStatus: raw.stockStatus,
-    images: buildPlaceholderGallery(raw.id, raw.name, raw.preset, raw.accentHex),
+    images: buildPlaceholderGallery(
+      raw.id,
+      raw.name,
+      raw.preset,
+      raw.accentHex,
+      resolveCatalogImageUrl({
+        category: raw.category,
+        name: raw.name,
+        productType: raw.productType,
+        preset: raw.preset,
+      }),
+    ),
     specifications: specs,
     customisationAvailable: !isBlank,
     customisationNote: isBlank
@@ -164,7 +180,18 @@ const divisionATemplates: CatalogProduct[] = finishedTemplateSeeds.map((seed) =>
     minOrderQty: 1,
     moqNote: 'Custom finished order starts at 1 unit (corporate bundles vary)',
     stockStatus,
-    images: buildPlaceholderGallery(seed.id, seed.name, seed.preset, seed.accentHex),
+    images: buildPlaceholderGallery(
+      seed.id,
+      seed.name,
+      seed.preset,
+      seed.accentHex,
+      resolveCatalogImageUrl({
+        category: seed.category,
+        name: seed.name,
+        productType: seed.productType,
+        preset: seed.preset,
+      }),
+    ),
     specifications: specs,
     customisationAvailable: true,
     customisationNote: 'Upload photo, monogram, or brand artwork with live 3D wrap preview.',

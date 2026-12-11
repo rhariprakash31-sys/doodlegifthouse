@@ -35,6 +35,8 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
                 label={product.images[0]?.label ?? product.name}
                 preset={product.modelPreset}
                 accentHex={product.accentHex}
+                imageUrl={product.images[0]?.imageUrl}
+                imageAlt={product.name}
               />
             </div>
           </Link>

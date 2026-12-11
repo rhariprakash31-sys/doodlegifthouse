@@ -88,6 +88,8 @@ export function WishlistDrawer() {
                           label={product.sku}
                           preset={product.modelPreset}
                           accentHex={product.accentHex}
+                          imageUrl={product.images[0]?.imageUrl}
+                          imageAlt={product.name}
                           aspectClassName="aspect-square"
                           compact
                         />

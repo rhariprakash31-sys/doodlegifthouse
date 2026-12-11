@@ -165,6 +165,7 @@ export const categoryTiles: CategoryTile[] = [
     categoryQuery: 'Personalised mugs',
     placeholderLabel: 'Temp Category Visual • Personalised Mugs',
     accentHex: '#c5a059',
+    imageUrl: '/images/products/mug.jpg',
   },
   {
     id: 'tile-corporate',
@@ -174,6 +175,7 @@ export const categoryTiles: CategoryTile[] = [
     categoryQuery: 'Corporate gift sets',
     placeholderLabel: 'Temp Category Visual • Corporate Gift Sets',
     accentHex: '#9b7a38',
+    imageUrl: '/images/products/corporate-gift.jpg',
   },
   {
     id: 'tile-blank-mugs',
@@ -183,6 +185,7 @@ export const categoryTiles: CategoryTile[] = [
     categoryQuery: 'Blank mugs',
     placeholderLabel: 'Temp Category Visual • Blank Mugs',
     accentHex: '#7d8f79',
+    imageUrl: '/images/products/bottle.jpg',
   },
   {
     id: 'tile-machines',
@@ -192,5 +195,6 @@ export const categoryTiles: CategoryTile[] = [
     categoryQuery: 'Heat presses',
     placeholderLabel: 'Temp Category Visual • Heat Presses',
     accentHex: '#57524a',
+    imageUrl: '/images/products/heat-press.jpg',
   },
 ]

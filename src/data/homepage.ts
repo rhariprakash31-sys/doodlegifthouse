@@ -46,8 +46,8 @@ export const testimonials = [
 ] as const
 
 export const instagramGallery = [
-  { id: 'ig-1', handle: '@doodlegifthouse', caption: 'Golden-hour ceramic mug wrap • Temp Studio Shot', tone: 'ivory' },
-  { id: 'ig-2', handle: '@doodlegifthouse', caption: 'Botanical velvet cushion weave • Temp Studio Shot', tone: 'sage' },
-  { id: 'ig-3', handle: '@doodlegifthouse', caption: 'Fresh carton of AAA blank mugs • Temp Warehouse Shot', tone: 'gold' },
-  { id: 'ig-4', handle: '@doodlegifthouse', caption: 'Champagne corporate hamper unboxing • Temp Studio Shot', tone: 'charcoal' },
+  { id: 'ig-1', handle: '@doodlegifthouse', caption: 'Golden-hour ceramic mug wrap • Studio Showcase', tone: 'ivory', imageUrl: '/images/products/mug.jpg' },
+  { id: 'ig-2', handle: '@doodlegifthouse', caption: 'Botanical cushion weave • Studio Showcase', tone: 'sage', imageUrl: '/images/products/cushion.jpg' },
+  { id: 'ig-3', handle: '@doodlegifthouse', caption: 'Custom bottle & sipper blanks • Wholesale Bench', tone: 'gold', imageUrl: '/images/products/bottle.jpg' },
+  { id: 'ig-4', handle: '@doodlegifthouse', caption: 'Champagne corporate hamper unboxing • Gift Studio', tone: 'charcoal', imageUrl: '/images/products/corporate-gift.jpg' },
 ] as const

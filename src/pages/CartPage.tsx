@@ -289,6 +289,8 @@ export function CartPage() {
                             label={item.product.sku}
                             preset={item.product.modelPreset}
                             accentHex={item.product.accentHex}
+                            imageUrl={item.product.images[0]?.imageUrl}
+                            imageAlt={item.product.name}
                             aspectClassName="aspect-square"
                             compact
                           />

@@ -107,8 +107,40 @@ async function run() {
     }
     console.log(`[PASS] Verified ${routes.length} routes + SEO titles, descriptions, and canonical URLs`)
 
-    // 2. Test interactive SearchModal, Catalog filters, Sort & Pagination
+    async function checkAllLoadedImages(minExpected, label) {
+      await page.evaluate(async () => {
+        const imgs = Array.from(document.querySelectorAll('img'))
+        for (const img of imgs) {
+          img.scrollIntoView({ behavior: 'instant', block: 'center' })
+        }
+        window.scrollTo(0, 0)
+        await Promise.all(
+          imgs.map((img) => {
+            if (img.complete && img.naturalWidth > 0) return Promise.resolve()
+            return new Promise((resolve) => {
+              img.addEventListener('load', resolve, { once: true })
+              img.addEventListener('error', resolve, { once: true })
+              setTimeout(resolve, 4000)
+            })
+          }),
+        )
+      })
+      const stats = await page.evaluate(() => {
+        const imgs = Array.from(document.querySelectorAll('img'))
+        return {
+          total: imgs.length,
+          broken: imgs.filter((img) => !img.complete || img.naturalWidth === 0).map((img) => img.src),
+        }
+      })
+      assert.ok(stats.total >= minExpected, `Expected >= ${minExpected} images on ${label}, got ${stats.total}`)
+      assert.equal(stats.broken.length, 0, `Broken ${label} images: ${stats.broken.join(', ')}`)
+      return stats.total
+    }
+
+    // 2. Test interactive SearchModal, Catalog filters, Sort, Pagination & real loaded product images
     await page.goto(`${BASE_URL}/`, { waitUntil: 'networkidle' })
+    const homeImgCount = await checkAllLoadedImages(6, 'Home')
+
     await page.getByLabel('Open product search').click()
     const searchInput = page.getByPlaceholder(/Search across/i)
     await searchInput.fill('mug')
@@ -117,15 +149,21 @@ async function run() {
     await page.getByRole('button', { name: 'Close search', exact: true }).click()
 
     await page.goto(`${BASE_URL}/shop`, { waitUntil: 'networkidle' })
+    const shopImgCount = await checkAllLoadedImages(8, 'Shop')
+
     await page.getByRole('button', { name: 'Division B: Blanks & Supplies' }).click()
     await page.getByLabel('Sort products').selectOption('price-asc')
     await page.getByRole('button', { name: 'Next' }).click()
     assert.ok(await page.getByText(/Page 2 of/i).isVisible(), 'Pagination Next failed')
     await page.getByRole('button', { name: 'Reset all filters' }).click()
-    console.log('[PASS] SearchModal, Division tabs, Sorting, Pagination & Reset filters')
+    console.log(`[PASS] Home (${homeImgCount} imgs) & Shop (${shopImgCount} imgs) loaded + Search, Filters, Sort & Pagination`)
 
     // 3. Test Wishlist add -> Drawer -> Move to Cart -> Customizer -> Cart Persistence
     await page.goto(`${BASE_URL}/product/white-mug-11-oz-high-quality`, { waitUntil: 'networkidle' })
+    const pdpImgCount = await checkAllLoadedImages(3, 'PDP')
+    await page.getByRole('button', { name: /Interactive 3D/i }).click()
+    await page.getByRole('button', { name: /Product Photo/i }).click()
+    assert.ok(pdpImgCount >= 3)
     const enquiryHref = await page.getByRole('link', { name: /Enquire on WhatsApp/i }).getAttribute('href')
     assert.ok(enquiryHref?.startsWith('https://wa.me/919003366219?text='), 'Product enquiry wa.me href invalid')
 
