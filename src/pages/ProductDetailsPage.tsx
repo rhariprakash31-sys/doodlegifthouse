@@ -1,23 +1,18 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Box, Camera, CheckCircle2, Heart, MessageCircle, Plus, Sparkles, Truck } from 'lucide-react'
+import { ArrowLeft, Camera, CheckCircle2, Heart, MessageCircle, Plus, Sparkles, Truck } from 'lucide-react'
 import { Link, useParams } from 'react-router'
-import { PreviewCanvas } from '@/components/three/PreviewCanvas'
-import type { ViewingAngle } from '@/components/three/viewerConstants'
 import { PlaceholderVisual } from '@/components/ui/PlaceholderVisual'
 import { useCatalog } from '@/features/catalog/useCatalog'
 import { useCart } from '@/features/cart/useCart'
 import { CustomizerStudio } from '@/features/customizer/CustomizerStudio'
-import { inferEditorTypeForProduct } from '@/features/customizer/editorProfiles'
 import { WhatsAppOrderNotice } from '@/features/orders/WhatsAppOrderNotice'
 import { ProductCard } from '@/features/products/ProductCard'
 import { useWishlist } from '@/features/wishlist/useWishlist'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { formatProductPriceSummary, getVariantPriceLabel } from '@/lib/pricing'
+import { formatProductPriceSummary } from '@/lib/pricing'
 import { formatMoqLabel, sanitizeCatalogDescription } from '@/lib/text'
 import { buildProductEnquiryWhatsAppUrl } from '@/services/whatsapp'
 import type { CatalogProduct } from '@/types'
-
-const GALLERY_ANGLES: ViewingAngle[] = ['studio', 'side', 'back']
 
 function ProductDetailsContent({ product }: { product: CatalogProduct }) {
   const { getRelated } = useCatalog()
@@ -30,10 +25,6 @@ function ProductDetailsContent({ product }: { product: CatalogProduct }) {
     product.variants[0]?.id,
   )
   const [selectedGalleryIdx, setSelectedGalleryIdx] = useState(0)
-  const [galleryAngleTrigger, setGalleryAngleTrigger] = useState(0)
-  const [mediaViewMode, setMediaViewMode] = useState<'photo' | '3d'>(
-    product.images[0]?.imageUrl ? 'photo' : '3d',
-  )
   const [quantity, setQuantity] = useState(product.minOrderQty)
   const [customNote, setCustomNote] = useState('')
   const [addedFeedback, setAddedFeedback] = useState(false)
@@ -50,10 +41,6 @@ function ProductDetailsContent({ product }: { product: CatalogProduct }) {
       script.type = 'application/ld+json'
       document.head.appendChild(script)
     }
-    const price =
-      product.division === 'finished'
-        ? product.retailPriceInr
-        : (product.wholesalePriceInr ?? product.retailPriceInr)
     const ld: Record<string, unknown> = {
       '@context': 'https://schema.org',
       '@type': 'Product',
@@ -62,17 +49,6 @@ function ProductDetailsContent({ product }: { product: CatalogProduct }) {
       category: product.category,
       description: cleanDescription,
       brand: { '@type': 'Brand', name: 'DOODLE GIFT HOUSE' },
-    }
-    if (price !== null) {
-      ld.offers = {
-        '@type': 'Offer',
-        priceCurrency: 'INR',
-        price: String(price),
-        availability:
-          product.stockStatus === 'out_of_stock'
-            ? 'https://schema.org/OutOfStock'
-            : 'https://schema.org/InStock',
-      }
     }
     script.textContent = JSON.stringify(ld)
     return () => {
@@ -123,86 +99,52 @@ function ProductDetailsContent({ product }: { product: CatalogProduct }) {
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="min-w-0 space-y-4 lg:col-span-6">
             <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex rounded-full border border-linen bg-white p-1">
-                <button
-                  type="button"
-                  onClick={() => setMediaViewMode('photo')}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                    mediaViewMode === 'photo'
-                      ? 'bg-charcoal text-ivory'
-                      : 'text-charcoal-soft hover:text-charcoal'
-                  }`}
-                >
-                  <Camera className="h-3.5 w-3.5" />
-                  Product Photo
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMediaViewMode('3d')}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                    mediaViewMode === '3d'
-                      ? 'bg-charcoal text-ivory'
-                      : 'text-charcoal-soft hover:text-charcoal'
-                  }`}
-                >
-                  <Box className="h-3.5 w-3.5" />
-                  Interactive 3D
-                </button>
-              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-linen bg-white px-3.5 py-1.5 text-xs font-semibold text-charcoal">
+                <Camera className="h-3.5 w-3.5 text-champagne" />
+                Product Photo
+              </span>
               <span className="text-[11px] font-medium text-charcoal-soft">
                 {activeGallery?.angle ?? 'Studio View'}
               </span>
             </div>
 
-            {mediaViewMode === 'photo' && activeGallery?.imageUrl ? (
-              <div className="overflow-hidden rounded-3xl border border-linen bg-white p-3 shadow-sm">
-                <PlaceholderVisual
-                  label={activeGallery.angle}
-                  preset={activeGallery.preset}
-                  accentHex={activeGallery.accentHex}
-                  imageUrl={activeGallery.imageUrl}
-                  imageAlt={`${product.name} — ${activeGallery.angle}`}
-                  aspectClassName="aspect-[4/3] sm:aspect-[16/11]"
-                />
-              </div>
-            ) : (
-              <PreviewCanvas
-                modelType={inferEditorTypeForProduct(product)}
-                accentColor="#faf7f2"
-                label={`${product.name} (${activeGallery?.angle ?? 'Studio View'})`}
-                heightClassName="h-72 sm:h-[420px]"
-                externalAngle={GALLERY_ANGLES[selectedGalleryIdx] ?? 'studio'}
-                externalAngleTrigger={galleryAngleTrigger}
+            <div className="overflow-hidden rounded-3xl border border-linen bg-white p-3 shadow-sm">
+              <PlaceholderVisual
+                label={activeGallery?.angle ?? product.name}
+                preset={activeGallery?.preset ?? product.modelPreset}
+                accentHex={activeGallery?.accentHex ?? product.accentHex}
+                imageUrl={activeGallery?.imageUrl}
+                imageAlt={`${product.name} — ${activeGallery?.angle ?? 'Studio View'}`}
+                aspectClassName="aspect-[4/3] sm:aspect-[16/11]"
               />
-            )}
-
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-              {product.images.map((img, idx) => (
-                <button
-                  key={img.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedGalleryIdx(idx)
-                    setGalleryAngleTrigger((n) => n + 1)
-                  }}
-                  className={`min-w-0 overflow-hidden rounded-2xl border p-1.5 text-left transition ${
-                    selectedGalleryIdx === idx
-                      ? 'border-champagne bg-white shadow-sm'
-                      : 'border-linen bg-white/70 opacity-80 hover:opacity-100'
-                  }`}
-                >
-                  <PlaceholderVisual
-                    label={img.angle}
-                    preset={img.preset}
-                    accentHex={img.accentHex}
-                    imageUrl={img.imageUrl}
-                    imageAlt={`${product.name} — ${img.angle}`}
-                    aspectClassName="aspect-[4/3]"
-                    compact
-                  />
-                </button>
-              ))}
             </div>
+
+            {product.images.length > 1 ? (
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                {product.images.map((img, idx) => (
+                  <button
+                    key={img.id}
+                    type="button"
+                    onClick={() => setSelectedGalleryIdx(idx)}
+                    className={`min-w-0 overflow-hidden rounded-2xl border p-1.5 text-left transition ${
+                      selectedGalleryIdx === idx
+                        ? 'border-champagne bg-white shadow-sm'
+                        : 'border-linen bg-white/70 opacity-80 hover:opacity-100'
+                    }`}
+                  >
+                    <PlaceholderVisual
+                      label={img.angle}
+                      preset={img.preset}
+                      accentHex={img.accentHex}
+                      imageUrl={img.imageUrl}
+                      imageAlt={`${product.name} — ${img.angle}`}
+                      aspectClassName="aspect-[4/3]"
+                      compact
+                    />
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
 
           <div className="min-w-0 space-y-6 lg:col-span-6">
@@ -226,11 +168,7 @@ function ProductDetailsContent({ product }: { product: CatalogProduct }) {
               <p className="text-xs font-medium text-charcoal-soft">Type: {product.productType}</p>
 
               <div className="flex flex-wrap items-baseline gap-3 pt-1">
-                <p className="text-2xl font-bold text-charcoal">
-                  {activeVariant && activeVariant.priceInr !== null && product.division === 'blank'
-                    ? getVariantPriceLabel(activeVariant)
-                    : priceSummary.primaryLabel}
-                </p>
+                <p className="text-xl font-bold text-champagne">{priceSummary.primaryLabel}</p>
                 {priceSummary.secondaryLabel ? (
                   <span className="text-xs text-charcoal-soft">{priceSummary.secondaryLabel}</span>
                 ) : null}
@@ -256,7 +194,7 @@ function ProductDetailsContent({ product }: { product: CatalogProduct }) {
                           : 'border-linen bg-white text-charcoal hover:border-champagne'
                       }`}
                     >
-                      {v.title} {v.priceInr !== null ? `• INR ${v.priceInr}` : ''}
+                      {v.title}
                     </button>
                   ))}
                 </div>
@@ -291,20 +229,14 @@ function ProductDetailsContent({ product }: { product: CatalogProduct }) {
                 <dd className="mt-0.5 font-semibold text-sage-dark">{activeStock}</dd>
               </div>
               <div>
-                <dt className="font-semibold text-charcoal-soft uppercase">Retail Price</dt>
+                <dt className="font-semibold text-charcoal-soft uppercase">Customisation</dt>
                 <dd className="mt-0.5 font-medium text-charcoal">
-                  {product.retailPriceInr !== null
-                    ? `INR ${product.retailPriceInr.toLocaleString('en-IN')}`
-                    : 'Pending / Custom Quote'}
+                  {product.customisationAvailable ? 'Personalisation Available' : 'Blank / Unprinted Supply'}
                 </dd>
               </div>
               <div>
-                <dt className="font-semibold text-charcoal-soft uppercase">Wholesale Price</dt>
-                <dd className="mt-0.5 font-medium text-charcoal">
-                  {product.wholesalePriceInr !== null
-                    ? `INR ${product.wholesalePriceInr.toLocaleString('en-IN')}`
-                    : 'Not applicable'}
-                </dd>
+                <dt className="font-semibold text-charcoal-soft uppercase">Quotation</dt>
+                <dd className="mt-0.5 font-medium text-champagne">Shared directly on WhatsApp</dd>
               </div>
               <div>
                 <dt className="font-semibold text-charcoal-soft uppercase">MOQ</dt>
@@ -335,7 +267,7 @@ function ProductDetailsContent({ product }: { product: CatalogProduct }) {
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-champagne-dark" />
                 <span>
                   <strong className="text-charcoal">Customisation:</strong>{' '}
-                  {product.customisationAvailable ? 'Available — ' : 'Blank / Equipment — '}
+                  {product.customisationAvailable ? 'Available — ' : 'Blank Gift Item — '}
                   {product.customisationNote}
                 </span>
               </p>

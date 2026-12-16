@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import {
   AlertTriangle,
   Box,
@@ -15,13 +15,12 @@ import {
   X,
 } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
-import { AdminStatusCard } from '@/features/admin/AdminStatusCard'
 import { useAdminAuth } from '@/features/auth/useAdminAuth'
 import { isSupabaseConfigured } from '@/lib/supabase'
 
 const sidebarLinks = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
-  { to: '/admin/products', label: 'Products & 3D Media', icon: Box, end: false },
+  { to: '/admin/products', label: 'Products & Media', icon: Box, end: false },
   { to: '/admin/categories', label: 'Categories', icon: FolderTree, end: false },
   { to: '/admin/orders', label: 'Orders & Print Files', icon: ShoppingCart, end: false },
   { to: '/admin/pages', label: 'Edit Storefront Pages', icon: FileEdit, end: false },
@@ -29,7 +28,7 @@ const sidebarLinks = [
 ] as const
 
 function AdminSignInScreen() {
-  const { signIn, loading, error } = useAdminAuth()
+  const { user, isAdmin, signIn, signOut, loading, error } = useAdminAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
@@ -47,14 +46,39 @@ function AdminSignInScreen() {
           </span>
           <div>
             <h1 className="font-display text-3xl font-semibold text-charcoal">Admin Sign In</h1>
-            <p className="text-xs text-charcoal-soft">Protected by Supabase Auth &amp; RLS</p>
+            <p className="text-xs text-charcoal-soft">Authorised Personnel Only</p>
           </div>
         </div>
 
         {!isSupabaseConfigured ? (
           <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-            Configure <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in{' '}
-            <code>.env.local</code> to authenticate against your Supabase admin database.
+            Authentication service configuration is currently unavailable.
+          </div>
+        ) : null}
+
+        {user && !isAdmin ? (
+          <div
+            role="alert"
+            className="mt-5 space-y-2 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-800"
+          >
+            <p className="font-semibold">
+              Access Denied: This account is not authorised for studio administration.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to="/account"
+                className="rounded-full bg-white px-3 py-1 font-semibold text-charcoal ring-1 ring-linen hover:ring-champagne"
+              >
+                Go to Customer Account
+              </Link>
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="rounded-full bg-red-700 px-3 py-1 font-semibold text-white hover:bg-red-800"
+              >
+                Sign Out
+              </button>
+            </div>
           </div>
         ) : null}
 
@@ -105,8 +129,6 @@ function AdminSignInScreen() {
           </button>
         </form>
       </div>
-
-      <AdminStatusCard />
     </div>
   )
 }
@@ -114,6 +136,25 @@ function AdminSignInScreen() {
 export function AdminLayout() {
   const { user, isAdmin, adminRole, loading, signOut } = useAdminAuth()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+
+  useEffect(() => {
+    let robotsMeta = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null
+    const created = !robotsMeta
+    if (!robotsMeta) {
+      robotsMeta = document.createElement('meta')
+      robotsMeta.name = 'robots'
+      document.head.appendChild(robotsMeta)
+    }
+    const previousContent = robotsMeta.getAttribute('content')
+    robotsMeta.setAttribute('content', 'noindex, nofollow, noarchive')
+    return () => {
+      if (created) {
+        robotsMeta?.remove()
+      } else if (previousContent !== null) {
+        robotsMeta?.setAttribute('content', previousContent)
+      }
+    }
+  }, [])
 
   if (loading) {
     return (

@@ -105,7 +105,7 @@ export function PlaceholderVisual({
   if (showPhoto && imageUrl) {
     return (
       <div
-        className={`relative w-full overflow-hidden rounded-2xl border border-linen bg-ivory-deep ${aspectClassName}`}
+        className={`relative flex w-full items-center justify-center overflow-hidden rounded-2xl border border-linen bg-white p-2 ${aspectClassName}`}
       >
         <img
           src={imageUrl}
@@ -113,7 +113,7 @@ export function PlaceholderVisual({
           loading="lazy"
           decoding="async"
           onError={() => setFailedUrl(imageUrl)}
-          className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.04]"
+          className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
         />
       </div>
     )

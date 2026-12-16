@@ -26,7 +26,7 @@ export function AdminStatusCard() {
         <div className="rounded-2xl bg-ivory p-4">
           <dt className="text-xs font-semibold tracking-wider text-charcoal-soft uppercase">Enabled Modules</dt>
           <dd className="mt-1 font-semibold text-charcoal">
-            Products, Categories, 3D Media, Orders &amp; Storefront Pages
+            Products, Categories, Media, Orders &amp; Storefront Pages
           </dd>
         </div>
       </dl>

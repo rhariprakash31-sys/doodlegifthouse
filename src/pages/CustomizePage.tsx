@@ -21,7 +21,7 @@ export function CustomizePage() {
 
   useDocumentTitle(
     `Personalise ${product.name}`,
-    `Upload your photograph privately, crop, zoom, rotate, add custom text, and preview ${product.name} in 3D.`,
+    `Upload your photograph privately, crop, zoom, rotate, add custom text, and preview your personalised ${product.name}.`,
   )
 
   return (

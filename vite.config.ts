@@ -12,13 +12,12 @@ export default defineConfig({
     },
   },
   build: {
+    sourcemap: false,
     chunkSizeWarningLimit: 750,
     rolldownOptions: {
       output: {
         codeSplitting: {
           groups: [
-            { name: 'three-core', test: /node_modules[\\/]three[\\/]/ },
-            { name: 'r3f-drei', test: /node_modules[\\/](@react-three|three-stdlib)/ },
             { name: 'framer-motion', test: /node_modules[\\/]framer-motion/ },
             { name: 'supabase-sdk', test: /node_modules[\\/]@supabase/ },
             { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|react-router)/ },

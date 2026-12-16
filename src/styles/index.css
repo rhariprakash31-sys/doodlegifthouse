@@ -1,21 +1,25 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ivory: #faf7f2;
-  --color-ivory-deep: #f2ece1;
-  --color-champagne: #c5a059;
-  --color-champagne-light: #e7d7b4;
-  --color-champagne-dark: #9b7a38;
-  --color-gold: #c5a059;
-  --color-charcoal: #1f1d1a;
-  --color-charcoal-soft: #57524a;
-  --color-sage: #7d8f79;
-  --color-sage-soft: #e9efe6;
-  --color-sage-dark: #556651;
-  --color-linen: #e6dfd3;
+  --color-ivory: #f8fafd;
+  --color-ivory-deep: #eef2f8;
+  --color-champagne: #23217c;
+  --color-champagne-light: #e0e7ff;
+  --color-champagne-dark: #19175c;
+  --color-gold: #23217c;
+  --color-crimson: #d92323;
+  --color-crimson-soft: #fef2f2;
+  --color-charcoal: #111318;
+  --color-charcoal-soft: #4a5162;
+  --color-sage: #0f766e;
+  --color-sage-soft: #ecfdf5;
+  --color-sage-dark: #065f46;
+  --color-linen: #dfe5f0;
 
-  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-script: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -36,11 +40,36 @@
   h2,
   h3,
   .font-display {
-    font-family: var(--font-serif);
+    font-family: var(--font-display);
+  }
+
+  .font-script {
+    font-family: var(--font-script);
   }
 
   :where(a, button, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid var(--color-champagne-dark);
     outline-offset: 2px;
   }
+}
+
+.bg-marble-pearl {
+  background-color: #f8fafd;
+  background-image:
+    radial-gradient(at 15% 15%, rgba(224, 231, 255, 0.55) 0%, transparent 52%),
+    radial-gradient(at 88% 12%, rgba(254, 242, 242, 0.45) 0%, transparent 45%),
+    radial-gradient(at 60% 85%, rgba(238, 242, 248, 0.9) 0%, transparent 60%),
+    linear-gradient(135deg, #ffffff 0%, #f8fafd 48%, #eef2f8 100%);
+}
+
+.shadow-card-luxury {
+  box-shadow:
+    0 1px 2px rgba(17, 19, 24, 0.04),
+    0 10px 28px -12px rgba(35, 33, 124, 0.08);
+}
+
+.shadow-card-hover {
+  box-shadow:
+    0 4px 10px rgba(17, 19, 24, 0.05),
+    0 20px 40px -16px rgba(35, 33, 124, 0.16);
 }

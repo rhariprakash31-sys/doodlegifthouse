@@ -113,7 +113,7 @@ export function AdminCategoriesView() {
             className="rounded-xl border border-linen bg-ivory px-3.5 py-2.5 text-sm text-charcoal"
           >
             <option value="finished">Division A (Finished Gifts)</option>
-            <option value="blank">Division B (Blank Supplies)</option>
+            <option value="blank">Division B (Blank Gifts)</option>
           </select>
           <select
             value={preset}

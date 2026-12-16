@@ -17,10 +17,10 @@ export function FloatingWhatsAppButton() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Chat with ${BUSINESS_INFO.name} on WhatsApp`}
-      className="fixed right-4 bottom-4 z-40 inline-flex items-center gap-2 rounded-full border border-emerald-600/30 bg-emerald-700 px-4 py-3 text-xs font-semibold tracking-wider text-white uppercase shadow-lg transition hover:scale-[1.03] hover:bg-emerald-800 sm:right-6 sm:bottom-6"
+      title={`Chat with ${BUSINESS_INFO.name} on WhatsApp`}
+      className="fixed right-4 bottom-4 z-40 inline-flex h-12 w-12 items-center justify-center rounded-full border border-emerald-600/30 bg-emerald-700 text-white shadow-lg transition hover:scale-105 hover:bg-emerald-800 sm:right-5 sm:bottom-5"
     >
-      <MessageCircle className="h-4 w-4 shrink-0" />
-      <span className="hidden sm:inline">WhatsApp Us</span>
+      <MessageCircle className="h-5 w-5 shrink-0" />
     </a>
   )
 }

@@ -150,7 +150,7 @@ export function WishlistDrawer() {
                 <Link
                   to="/cart"
                   onClick={() => setDrawerOpen(false)}
-                  className="rounded-full bg-champagne px-5 py-2 text-xs font-semibold tracking-wide text-charcoal uppercase transition hover:bg-champagne-dark hover:text-white"
+                  className="rounded-full bg-champagne px-5 py-2 text-xs font-semibold tracking-wide text-white uppercase transition hover:bg-crimson"
                 >
                   View Cart
                 </Link>

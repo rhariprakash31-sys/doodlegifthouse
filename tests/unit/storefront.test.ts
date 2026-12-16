@@ -69,25 +69,25 @@ function makeSampleProduct(overrides: Partial<CatalogProduct> = {}): CatalogProd
 }
 
 describe('Pricing calculations & summaries', () => {
-  it('resolves variant price before base blank wholesale price', () => {
+  it('omits public unit prices across all products and variants', () => {
     const product = makeSampleProduct()
-    expect(getUnitPriceInr(product, 'var-2')).toBe(620)
-    expect(getUnitPriceInr(product)).toBe(70)
+    expect(getUnitPriceInr(product, 'var-2')).toBeNull()
+    expect(getUnitPriceInr(product)).toBeNull()
   })
 
-  it('keeps finished quote-only product price null when unpriced', () => {
+  it('always returns Quote on WhatsApp for finished and blank products', () => {
     const finished = makeSampleProduct({
       division: 'finished',
-      retailPriceInr: null,
+      retailPriceInr: 499,
       wholesalePriceInr: 70,
     })
     expect(getUnitPriceInr(finished)).toBeNull()
     expect(formatProductPriceSummary(finished).primaryLabel).toBe('Quote on WhatsApp')
   })
 
-  it('formats variant price cleanly', () => {
+  it('formats variant quote label cleanly without prices', () => {
     const product = makeSampleProduct()
-    expect(getVariantPriceLabel(product.variants[0])).toBe('INR 70')
+    expect(getVariantPriceLabel(product.variants[0])).toBe('Quote on WhatsApp')
     expect(getVariantPriceLabel({ ...product.variants[0], priceInr: null })).toBe('Quote on WhatsApp')
   })
 })
@@ -149,26 +149,25 @@ describe('WhatsApp URL generation & Phase 4 message schema', () => {
     })
 
     for (const requiredLabel of [
-      'DOODLE GIFT HOUSE – NEW ORDER',
+      'DOODLE GIFT HOUSE – NEW QUOTE & ORDER ENQUIRY',
       'Order Reference: DGH-TEST-001',
       'Customer Name: Ananya',
       'Phone Number: 9876543210',
       'Delivery Address: 12 Main Road, Coimbatore, Tamil Nadu - 641045',
-      'ORDER ITEMS:',
+      'ENQUIRY ITEMS:',
       'Product Name: White Mug 11 oz',
       'Product Type: Blank mugs',
       'Quantity: 3',
-      'Unit Price: INR 70',
-      'Subtotal: INR 210',
+      'Pricing: Custom Quote on WhatsApp',
       'Personalisation Details:',
       'Additional Instructions: Pack gently',
-      'Total Order Amount: INR 210',
+      'Pricing Summary: Custom quote confirmed directly by studio on WhatsApp',
       'Customer Contact: 9876543210 | ananya@example.com',
     ]) {
       expect(msg).toContain(requiredLabel)
     }
 
-    expect(msg).not.toMatch(/service_role|password|secret/i)
+    expect(msg).not.toMatch(/INR\s*\d|₹\s*\d|Unit Price:|Total Order Amount:|service_role|password|secret/i)
 
     const orderUrl = buildWhatsAppOrderUrl(items, {
       orderNumber: 'DGH-TEST-001',
@@ -182,7 +181,7 @@ describe('WhatsApp URL generation & Phase 4 message schema', () => {
       hasQuoteItems: false,
     })
     expect(orderUrl.startsWith('https://wa.me/919003366219?text=')).toBe(true)
-    expect(decodeURIComponent(orderUrl.split('?text=')[1])).toContain('DOODLE GIFT HOUSE – NEW ORDER')
+    expect(decodeURIComponent(orderUrl.split('?text=')[1])).toContain('DOODLE GIFT HOUSE – NEW QUOTE & ORDER ENQUIRY')
   })
 
   it('builds encoded product enquiry URL with selected variant & note', () => {

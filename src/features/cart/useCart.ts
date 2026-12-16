@@ -8,6 +8,8 @@ export interface CartContextValue {
   shippingInr: number | null
   totalInr: number | null
   hasQuoteItems: boolean
+  drawerOpen: boolean
+  setDrawerOpen: (open: boolean) => void
   addItem: (
     product: CatalogProduct,
     quantity?: number,
@@ -15,6 +17,7 @@ export interface CartContextValue {
     variantId?: string,
     variantTitle?: string,
     customDesign?: SavedCustomDesign,
+    openDrawer?: boolean,
   ) => void
   updateQuantity: (productId: string, quantity: number, variantId?: string, designId?: string) => void
   updateVariant: (

@@ -4,6 +4,8 @@ import { Outlet, useLocation } from 'react-router'
 import { Footer } from '@/components/navigation/Footer'
 import { Navbar } from '@/components/navigation/Navbar'
 import { FloatingWhatsAppButton } from '@/components/ui/FloatingWhatsAppButton'
+import { CartDrawer } from '@/features/cart/CartDrawer'
+import { QuickViewModal } from '@/features/products/QuickViewModal'
 import { WishlistDrawer } from '@/features/wishlist/WishlistDrawer'
 
 export function MainLayout() {
@@ -17,6 +19,8 @@ export function MainLayout() {
     <div className="flex min-h-screen flex-col overflow-x-clip bg-ivory text-charcoal">
       <Navbar />
       <WishlistDrawer />
+      <CartDrawer />
+      <QuickViewModal />
       <AnimatePresence mode="wait">
         <motion.main
           key={location.pathname}

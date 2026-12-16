@@ -6,16 +6,18 @@ import {
   Clock,
   Copy,
   ExternalLink,
-  Mail,
   MapPin,
   MessageCircle,
   Phone,
   Send,
 } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { PhoneVerificationBox, type PhoneVerificationState } from '@/components/ui/PhoneVerificationBox'
 import { BUSINESS_INFO } from '@/config/business'
+import { useCustomerAuth } from '@/features/auth/useCustomerAuth'
 import { useSiteContent } from '@/features/siteContent/useSiteContent'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { validateIndianMobile } from '@/lib/phoneValidation'
 import { buildWhatsAppChatUrl } from '@/services/whatsapp'
 
 type EnquiryDivision = 'personalised_gift' | 'blank_supplies' | 'corporate_bulk'
@@ -23,19 +25,25 @@ type EnquiryDivision = 'personalised_gift' | 'blank_supplies' | 'corporate_bulk'
 export function ContactPage() {
   useDocumentTitle('Contact & Bulk Quotes')
   const { getText } = useSiteContent()
+  const { user, profile } = useCustomerAuth()
   const whatsappUrl = buildWhatsAppChatUrl(`Hello ${BUSINESS_INFO.name}, I have an enquiry.`)
 
-  const [name, setName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [email, setEmail] = useState('')
+  const [nameInput, setNameInput] = useState<string | null>(null)
+  const [phoneInput, setPhoneInput] = useState<string | null>(null)
+  const [emailInput, setEmailInput] = useState<string | null>(null)
   const [division, setDivision] = useState<EnquiryDivision>('personalised_gift')
   const [message, setMessage] = useState('')
+  const [phoneVerifyState, setPhoneVerifyState] = useState<PhoneVerificationState | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [preparedEnquiry, setPreparedEnquiry] = useState<{
     text: string
     whatsappHref: string
   } | null>(null)
   const [copied, setCopied] = useState(false)
+
+  const name = nameInput ?? profile?.full_name ?? ''
+  const phone = phoneInput ?? profile?.phone ?? ''
+  const email = emailInput ?? profile?.email ?? user?.email ?? ''
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
@@ -46,8 +54,9 @@ export function ContactPage() {
       setFormError('Please enter your name or company name (at least 2 characters).')
       return
     }
-    if (phone.replace(/[^\d]/g, '').length < 8) {
-      setFormError('Please enter a valid 10-digit mobile or WhatsApp number.')
+    const phoneCheck = validateIndianMobile(phone)
+    if (!phoneCheck.valid) {
+      setFormError(phoneCheck.error ?? 'Please enter a valid 10-digit WhatsApp mobile number.')
       return
     }
     if (message.trim().length < 10) {
@@ -59,14 +68,22 @@ export function ContactPage() {
       division === 'corporate_bulk'
         ? 'Corporate Gift Hampers / Bulk Custom'
         : division === 'blank_supplies'
-          ? 'Division B — Sublimation Blanks & Machines'
+          ? 'Division B — Blank Gift Items'
           : 'Division A — Personalised Gift Enquiry'
+
+    const verifyNote =
+      phoneVerifyState?.method === 'sms_otp'
+        ? 'Mobile Verified via SMS OTP'
+        : phoneVerifyState?.verified && phoneVerifyState.challengeCode
+          ? `WhatsApp Verification Ref: ${phoneVerifyState.challengeCode}`
+          : 'Unverified (Number Format Validated)'
 
     const formatted = [
       `DOODLE GIFT HOUSE – STUDIO ENQUIRY`,
       `Enquiry Type: ${divisionLabel}`,
       `Name: ${name.trim()}`,
-      `Phone / WhatsApp: ${phone.trim()}`,
+      `Phone / WhatsApp: +91 ${phoneCheck.normalized}`,
+      `Verification Status: ${verifyNote}`,
       email.trim() ? `Email: ${email.trim()}` : '',
       '',
       'Message:',
@@ -102,7 +119,7 @@ export function ContactPage() {
             </span>
             <h2 className="font-display mt-4 text-2xl font-semibold text-charcoal">WhatsApp &amp; Phone</h2>
             <p className="mt-2 text-sm leading-relaxed text-charcoal-soft">
-              Chat or call us for 3D proofs, custom gift help, and bulk stock quotes.
+              Chat or call us for custom proofs, personal gift help, and bulk stock quotes.
             </p>
             <a
               href={BUSINESS_INFO.phoneHref}
@@ -126,18 +143,12 @@ export function ContactPage() {
         <div className="flex flex-col justify-between rounded-3xl border border-linen bg-white p-7 shadow-2xs">
           <div>
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-champagne/20 text-champagne-dark">
-              <Mail className="h-5 w-5" />
+              <Camera className="h-5 w-5" />
             </span>
-            <h2 className="font-display mt-4 text-2xl font-semibold text-charcoal">Email &amp; Instagram</h2>
+            <h2 className="font-display mt-4 text-2xl font-semibold text-charcoal">Instagram Studio</h2>
             <p className="mt-2 text-sm leading-relaxed text-charcoal-soft">
-              Share high-resolution corporate logos or follow our daily print showcases.
+              Browse daily gift reels, finished mugs &amp; hampers, or message our studio team directly on Instagram.
             </p>
-            <a
-              href={BUSINESS_INFO.emailHref}
-              className="mt-3 block truncate text-sm font-semibold text-charcoal underline decoration-champagne/60 underline-offset-4 hover:text-champagne-dark"
-            >
-              {BUSINESS_INFO.email}
-            </a>
           </div>
           <a
             href={BUSINESS_INFO.instagramUrl}
@@ -200,14 +211,14 @@ export function ContactPage() {
             Request a Custom Mockup or Wholesale Quote
           </h2>
           <p className="text-sm leading-relaxed text-charcoal-soft">
-            Prepare a structured enquiry with quantities, target delivery dates, or blank machine requirements. Review
+            Prepare a structured enquiry with quantities, target delivery dates, or blank gift item requirements. Review
             your formatted brief, copy it, or open it directly in WhatsApp to send to{' '}
             <strong className="text-charcoal">{BUSINESS_INFO.whatsappDisplay}</strong>.
           </p>
           <ul className="space-y-2 border-t border-linen pt-4 text-xs text-charcoal-soft">
             <li>&bull; Individual personalised gifts: 1+ unit custom studio proofs</li>
             <li>&bull; Corporate gifting: branded hampers, engraving &amp; multi-address shipping</li>
-            <li>&bull; Sublimation businesses: carton pricing on blanks, DTF film &amp; heat presses</li>
+            <li>&bull; Bulk blank gifts: wholesale packs of mugs, sippers, cushions, frames &amp; tees</li>
           </ul>
         </div>
 
@@ -221,7 +232,7 @@ export function ContactPage() {
                 id="contact-name"
                 type="text"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => setNameInput(e.target.value)}
                 placeholder="Full name or studio name"
                 className="mt-1.5 w-full rounded-xl border border-linen bg-ivory px-4 py-2.5 text-sm text-charcoal focus:border-champagne focus:outline-none"
               />
@@ -234,10 +245,13 @@ export function ContactPage() {
                 id="contact-phone"
                 type="tel"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => setPhoneInput(e.target.value)}
                 placeholder="10-digit WhatsApp number"
                 className="mt-1.5 w-full rounded-xl border border-linen bg-ivory px-4 py-2.5 text-sm text-charcoal focus:border-champagne focus:outline-none"
               />
+            </div>
+            <div className="sm:col-span-2">
+              <PhoneVerificationBox phone={phone} onVerificationChange={setPhoneVerifyState} />
             </div>
           </div>
 
@@ -250,7 +264,7 @@ export function ContactPage() {
                 id="contact-email"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => setEmailInput(e.target.value)}
                 placeholder="you@example.com"
                 className="mt-1.5 w-full rounded-xl border border-linen bg-ivory px-4 py-2.5 text-sm text-charcoal focus:border-champagne focus:outline-none"
               />
@@ -267,7 +281,7 @@ export function ContactPage() {
               >
                 <option value="personalised_gift">Division A — Personalised Gift</option>
                 <option value="corporate_bulk">Corporate Gift Sets / Bulk Order</option>
-                <option value="blank_supplies">Division B — Blanks &amp; Machines</option>
+                <option value="blank_supplies">Division B — Blank Gift Items</option>
               </select>
             </div>
           </div>

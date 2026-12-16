@@ -12,45 +12,45 @@ export const DEFAULT_SITE_CONTENT: SiteContentEntry[] = [
     key: 'announcement_bar',
     section: 'Header',
     label: 'Top Announcement Banner',
-    value: 'Thoughtfully Gifted. Beautifully Remembered. • B2C Personalised Studio & B2B Sublimation Blanks',
+    value: 'Thoughtfully Gifted | Personalised Creations | Corporate Gifting',
   },
   {
     key: 'hero_badge',
     section: 'Hero',
     label: 'Hero Eyebrow Badge',
-    value: '3D Personalised Gifting & Sublimation Studio',
+    value: 'PREMIUM GIFT MANUFACTURER',
   },
   {
     key: 'hero_title',
     section: 'Hero',
     label: 'Hero Main Headline',
-    value: 'Thoughtfully Gifted.',
+    value: 'Every Gift Has a Story.',
   },
   {
     key: 'hero_title_accent',
     section: 'Hero',
     label: 'Hero Accent Headline',
-    value: 'Beautifully Remembered.',
+    value: 'Make Yours Unforgettable.',
   },
   {
     key: 'hero_subtitle',
     section: 'Hero',
     label: 'Hero Subtitle',
     value:
-      'Preview custom keepsakes in interactive 3D before ordering, or source studio-grade blanks, heat presses, DTF films, and sublimation supplies.',
+      'Discover thoughtfully designed personalised gifts, beautiful keepsakes and meaningful creations made to make every occasion special.',
   },
   {
     key: 'corporate_title',
     section: 'Corporate',
     label: 'Corporate Gifting Headline',
-    value: 'Bespoke Branded Hampers for Teams, Clients & Milestones',
+    value: 'Make Your Brand More Memorable.',
   },
   {
     key: 'corporate_subtitle',
     section: 'Corporate',
     label: 'Corporate Gifting Subtitle',
     value:
-      'Browse verified 2-in-1, 3-in-1, 4-in-1 gift sets and leather combos ready for custom monogramming, UV printing, and festive presentation packaging.',
+      'Curated corporate gift sets, employee kits, business diaries, custom bottles, promotional gifts, and bulk gift orders — expertly branded and dispatched across India.',
   },
   {
     key: 'whatsapp_cta_title',
@@ -63,7 +63,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentEntry[] = [
     section: 'Contact',
     label: 'WhatsApp Concierge Subtitle',
     value:
-      'Chat directly with our studio team on WhatsApp. Share your photo, occasion date, or blank sublimation supply list and receive instant confirmation.',
+      'Chat directly with our studio team on WhatsApp. Share your photo, occasion date, or bulk gift list and receive instant confirmation.',
   },
   {
     key: 'studio_hours',
@@ -77,7 +77,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentEntry[] = [
     section: 'Contact',
     label: 'Dispatch Information',
     value:
-      'Protective foam-partitioned packaging for individual gifts and multi-carton B2B sublimation shipments.',
+      'Protective foam-partitioned packaging for individual gifts and multi-carton bulk gift shipments.',
   },
 ]
 

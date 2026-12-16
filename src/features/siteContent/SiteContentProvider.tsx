@@ -7,6 +7,35 @@ import {
   type SiteContentEntry,
 } from './useSiteContent'
 
+const LEGACY_SITE_CONTENT_VALUES: Record<string, string[]> = {
+  announcement_bar: [
+    'thoughtfully gifted. beautifully remembered. • personalised gifts & bulk blank gift items',
+  ],
+  hero_badge: ['custom & corporate gifting studio'],
+  hero_title: ['thoughtfully gifted.'],
+  hero_title_accent: ['beautifully remembered.'],
+  hero_subtitle: [
+    'design custom keepsakes with live photo mockups, or browse curated corporate gift sets, drinkware, diaries, photo frames, and blank gift items.',
+  ],
+  corporate_title: ['bespoke branded hampers for teams, clients & milestones'],
+  corporate_subtitle: [
+    'browse verified 2-in-1, 3-in-1, 4-in-1 gift sets and leather combos ready for custom monogramming, uv printing, and festive presentation packaging.',
+  ],
+}
+
+function mergeWithBrandDefaults(remoteRows: SiteContentEntry[]): SiteContentEntry[] {
+  const byKey = new Map(remoteRows.map((row) => [row.key, row]))
+  return DEFAULT_SITE_CONTENT.map((def) => {
+    const remote = byKey.get(def.key)
+    if (!remote?.value) return def
+    const legacy = LEGACY_SITE_CONTENT_VALUES[def.key]
+    if (legacy?.includes(remote.value.trim().toLowerCase())) {
+      return def
+    }
+    return remote
+  })
+}
+
 export function SiteContentProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<SiteContentEntry[]>(DEFAULT_SITE_CONTENT)
 
@@ -17,8 +46,7 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
       .select('key, section, label, value')
     if (error || !data || data.length === 0) return
 
-    const byKey = new Map((data as SiteContentEntry[]).map((row) => [row.key, row]))
-    setEntries(DEFAULT_SITE_CONTENT.map((def) => byKey.get(def.key) ?? def))
+    setEntries(mergeWithBrandDefaults(data as SiteContentEntry[]))
   }, [])
 
   useEffect(() => {
@@ -29,8 +57,7 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
       .select('key, section, label, value')
       .then(({ data, error }) => {
         if (!active || error || !data || data.length === 0) return
-        const byKey = new Map((data as SiteContentEntry[]).map((row) => [row.key, row]))
-        setEntries(DEFAULT_SITE_CONTENT.map((def) => byKey.get(def.key) ?? def))
+        setEntries(mergeWithBrandDefaults(data as SiteContentEntry[]))
       })
     return () => {
       active = false

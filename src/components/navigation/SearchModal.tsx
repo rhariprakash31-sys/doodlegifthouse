@@ -76,7 +76,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={`Search across ${products.length} gifts, blanks, heat presses & supplies...`}
+                placeholder={`Search across ${products.length} gifts, corporate hampers, mugs & blanks...`}
                 className="w-full bg-transparent text-sm text-charcoal placeholder:text-charcoal-soft/60 focus:outline-none"
               />
               <button
@@ -96,7 +96,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
 
               {matches.length === 0 ? (
                 <p className="px-2 py-6 text-center text-sm text-charcoal-soft">
-                  No products matched "{query}". Try "mug", "sipper", "heat press", "dtf", or "diary".
+                  No products matched "{query}". Try "mug", "sipper", "diary", "frame", or "pen".
                 </p>
               ) : (
                 matches.map((product) => {

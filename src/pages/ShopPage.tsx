@@ -8,7 +8,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 export function ShopPage() {
   useDocumentTitle(
     'Shop All Products',
-    'Browse finished 3D personalised gifts (Division A) and wholesale blank sublimation supplies, heat presses & consumables (Division B).',
+    'Browse finished personalised gifts (Division A) and wholesale blank gift items including mugs, sippers, cushions & frames (Division B).',
   )
   const [searchParams, setSearchParams] = useSearchParams()
   const { products, loading, error, dataSource, refreshCatalog } = useCatalog()
@@ -23,7 +23,7 @@ export function ShopPage() {
       <PageHeader
         eyebrow={`Complete Storefront Catalogue (${dataSource === 'supabase' ? 'Live Supabase DB' : 'Verified Snapshot'})`}
         title="Shop All Products"
-        description="Browse Division A (Finished Personalised Gifts) and Division B (Blank Products, Machines & Printing Supplies)."
+        description="Browse Division A (Finished Personalised Gifts) and Division B (Blank Gift Items & Keepsakes)."
       />
 
       {loading ? (
@@ -55,6 +55,7 @@ export function ShopPage() {
         initialCategory={initialCategory}
         initialQuery={initialQuery}
         initialDivision={initialDivision}
+        isLoading={loading}
         onResetAll={() => setSearchParams({})}
       />
     </div>

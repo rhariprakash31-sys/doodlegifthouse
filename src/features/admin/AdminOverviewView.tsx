@@ -135,7 +135,7 @@ export function AdminOverviewView() {
                   <tr>
                     <th className="py-2 pr-3">Order #</th>
                     <th className="py-2 pr-3">Customer</th>
-                    <th className="py-2 pr-3">Total</th>
+                    <th className="py-2 pr-3">Method</th>
                     <th className="py-2">Status</th>
                   </tr>
                 </thead>
@@ -148,8 +148,8 @@ export function AdminOverviewView() {
                       <tr key={ord.id}>
                         <td className="py-2.5 pr-3 font-semibold text-charcoal">{ord.order_number}</td>
                         <td className="py-2.5 pr-3 text-charcoal">{ord.customer_name}</td>
-                        <td className="py-2.5 pr-3 font-semibold text-charcoal">
-                          INR {Number(ord.final_confirmed_total_inr ?? ord.total_inr ?? ord.subtotal_inr).toLocaleString('en-IN')}
+                        <td className="py-2.5 pr-3 text-xs font-semibold text-charcoal-soft uppercase">
+                          {ord.ordering_method}
                         </td>
                         <td className="py-2.5">
                           <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${badge.badgeClass}`}>

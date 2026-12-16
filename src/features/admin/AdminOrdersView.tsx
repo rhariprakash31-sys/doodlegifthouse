@@ -178,7 +178,7 @@ export function AdminOrdersView() {
                 <th className="py-2 pr-4">Order #</th>
                 <th className="py-2 pr-4">Customer</th>
                 <th className="py-2 pr-4">Method</th>
-                <th className="py-2 pr-4">Subtotal</th>
+                <th className="py-2 pr-4">Quotation</th>
                 <th className="py-2 pr-4">Payment</th>
                 <th className="py-2 pr-4">Status</th>
                 <th className="py-2">Inspect</th>
@@ -196,8 +196,8 @@ export function AdminOrdersView() {
                       <div className="text-[11px] text-charcoal-soft">{ord.customer_phone}</div>
                     </td>
                     <td className="py-3 pr-4 text-charcoal-soft">{ord.ordering_method}</td>
-                    <td className="py-3 pr-4 font-semibold text-charcoal">
-                      INR {Number(ord.final_confirmed_total_inr ?? ord.total_inr ?? ord.subtotal_inr).toLocaleString('en-IN')}
+                    <td className="py-3 pr-4 font-semibold text-champagne">
+                      Quote on WhatsApp
                     </td>
                     <td className="py-3 pr-4">
                       <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900 uppercase">
@@ -328,11 +328,7 @@ export function AdminOrdersView() {
                           <p className="mt-1 font-medium text-sage-dark">Note: {item.custom_note}</p>
                         ) : null}
                       </div>
-                      <p className="font-bold text-charcoal">
-                        {item.line_total_inr !== null
-                          ? `INR ${Number(item.line_total_inr).toLocaleString('en-IN')}`
-                          : 'Custom Quote'}
-                      </p>
+                      <p className="font-bold text-champagne">Quote on WhatsApp</p>
                     </div>
 
                     {item.designMeta ? (

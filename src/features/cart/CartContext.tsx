@@ -19,6 +19,7 @@ function loadStoredCart(): CartItem[] {
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(loadStoredCart)
+  const [drawerOpen, setDrawerOpen] = useState(false)
 
   useEffect(() => {
     try {
@@ -46,6 +47,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       variantId?: string,
       variantTitle?: string,
       customDesign?: SavedCustomDesign,
+      openDrawer = false,
     ) => {
       const safeQty = Math.max(product.minOrderQty, quantity)
       const resolvedVariant =
@@ -89,6 +91,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
           },
         ]
       })
+
+      if (openDrawer) {
+        setDrawerOpen(true)
+      }
     }
 
     const updateQuantity = (
@@ -98,12 +104,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       designId?: string,
     ) => {
       setItems((prev) =>
-        prev
-          .map((entry) =>
-            matchesEntry(entry, productId, variantId, designId)
-              ? { ...entry, quantity: Math.max(entry.product.minOrderQty, quantity) }
-              : entry,
-          ),
+        prev.map((entry) =>
+          matchesEntry(entry, productId, variantId, designId)
+            ? { ...entry, quantity: Math.max(entry.product.minOrderQty, quantity) }
+            : entry,
+        ),
       )
     }
 
@@ -170,13 +175,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
       shippingInr,
       totalInr,
       hasQuoteItems,
+      drawerOpen,
+      setDrawerOpen,
       addItem,
       updateQuantity,
       updateVariant,
       removeItem,
       clearCart,
     }
-  }, [items])
+  }, [items, drawerOpen])
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }

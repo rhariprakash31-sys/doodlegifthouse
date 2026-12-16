@@ -12,12 +12,14 @@ import {
   Trash2,
 } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { PhoneVerificationBox, type PhoneVerificationState } from '@/components/ui/PhoneVerificationBox'
 import { PlaceholderVisual } from '@/components/ui/PlaceholderVisual'
 import { BUSINESS_INFO } from '@/config/business'
+import { useCustomerAuth } from '@/features/auth/useCustomerAuth'
 import { useCart } from '@/features/cart/useCart'
 import { WhatsAppOrderNotice } from '@/features/orders/WhatsAppOrderNotice'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { getUnitPriceInr } from '@/lib/pricing'
+import { validateIndianMobile } from '@/lib/phoneValidation'
 import { loadPrivateDesignAssets } from '@/lib/privateDesignStore'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { submitValidatedOrderToSupabase, type ValidatedOrderResult } from '@/services/supabaseOrders'
@@ -60,14 +62,24 @@ export function CartPage() {
   const [orderingMethodOverride, setOrderingMethodOverride] = useState<OrderingMethod | null>(null)
   const orderingMethod = orderingMethodOverride ?? inferredMethod
 
-  const [customerName, setCustomerName] = useState('')
-  const [customerPhone, setCustomerPhone] = useState('')
-  const [customerEmail, setCustomerEmail] = useState('')
-  const [address, setAddress] = useState('')
-  const [city, setCity] = useState('')
-  const [stateName, setStateName] = useState('')
-  const [pincode, setPincode] = useState('')
+  const [customerNameInput, setCustomerNameInput] = useState<string | null>(null)
+  const [customerPhoneInput, setCustomerPhoneInput] = useState<string | null>(null)
+  const [customerEmailInput, setCustomerEmailInput] = useState<string | null>(null)
+  const [addressInput, setAddressInput] = useState<string | null>(null)
+  const [cityInput, setCityInput] = useState<string | null>(null)
+  const [stateInput, setStateInput] = useState<string | null>(null)
+  const [pincodeInput, setPincodeInput] = useState<string | null>(null)
   const [customerNote, setCustomerNote] = useState('')
+  const [phoneVerifyState, setPhoneVerifyState] = useState<PhoneVerificationState | null>(null)
+  const { user, profile } = useCustomerAuth()
+
+  const customerName = customerNameInput ?? profile?.full_name ?? ''
+  const customerPhone = customerPhoneInput ?? profile?.phone ?? ''
+  const customerEmail = customerEmailInput ?? profile?.email ?? user?.email ?? ''
+  const address = addressInput ?? profile?.default_shipping_address?.address ?? ''
+  const city = cityInput ?? profile?.default_shipping_address?.city ?? ''
+  const stateName = stateInput ?? profile?.default_shipping_address?.state ?? ''
+  const pincode = pincodeInput ?? profile?.default_shipping_address?.pincode ?? ''
 
   const [submitting, setSubmitting] = useState(false)
   const [orderError, setOrderError] = useState<string | null>(null)
@@ -100,8 +112,9 @@ export function CartPage() {
       setOrderError('Please enter your full name (at least 2 characters).')
       return
     }
-    if (customerPhone.replace(/[^\d]/g, '').length < 8) {
-      setOrderError('Please enter a valid 10-digit mobile / WhatsApp number.')
+    const phoneCheck = validateIndianMobile(customerPhone)
+    if (!phoneCheck.valid) {
+      setOrderError(phoneCheck.error ?? 'Please enter a valid 10-digit mobile / WhatsApp number.')
       return
     }
     if (customerEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())) {
@@ -112,6 +125,15 @@ export function CartPage() {
       setOrderError('Please provide complete delivery details (address, city, state, and PIN code).')
       return
     }
+
+    const verifyTag =
+      phoneVerifyState?.method === 'sms_otp'
+        ? '[Phone Verified via SMS OTP]'
+        : phoneVerifyState?.verified && phoneVerifyState.challengeCode
+          ? `[WhatsApp Verification Ref: ${phoneVerifyState.challengeCode}]`
+          : ''
+
+    const combinedNote = [verifyTag, customerNote.trim()].filter(Boolean).join(' ')
 
     const shippingAddress = {
       address: address.trim(),
@@ -126,10 +148,10 @@ export function CartPage() {
         orderNumber: localOrderNo,
         orderingMethod,
         customerName: customerName.trim(),
-        customerPhone: customerPhone.trim(),
+        customerPhone: `+91 ${phoneCheck.normalized}`,
         customerEmail: customerEmail.trim() || undefined,
         shippingAddress,
-        customerNote: customerNote.trim() || undefined,
+        customerNote: combinedNote || undefined,
         subtotalInr,
         shippingInr,
         totalInr,
@@ -152,9 +174,9 @@ export function CartPage() {
     setSubmitting(true)
     const res = await submitValidatedOrderToSupabase({
       customerName: customerName.trim(),
-      customerPhone: customerPhone.trim(),
+      customerPhone: phoneCheck.normalized,
       customerEmail: customerEmail.trim() || undefined,
-      customerNote: customerNote.trim() || undefined,
+      customerNote: combinedNote || undefined,
       shippingAddress,
       orderingMethod,
       configuredShippingInr: shippingInr,
@@ -171,10 +193,10 @@ export function CartPage() {
       orderNumber: res.data.order_number,
       orderingMethod: res.data.ordering_method,
       customerName: customerName.trim(),
-      customerPhone: customerPhone.trim(),
+      customerPhone: `+91 ${phoneCheck.normalized}`,
       customerEmail: customerEmail.trim() || undefined,
       shippingAddress,
-      customerNote: customerNote.trim() || undefined,
+      customerNote: combinedNote || undefined,
       subtotalInr: res.data.subtotal_inr,
       shippingInr: res.data.shipping_inr,
       totalInr: res.data.total_inr,
@@ -215,7 +237,7 @@ export function CartPage() {
         <div className="rounded-3xl border border-dashed border-linen bg-white/80 p-12 text-center">
           <p className="font-display text-2xl font-semibold text-charcoal">Your cart is currently empty</p>
           <p className="mt-2 text-sm text-charcoal-soft">
-            Explore our Division A personalised gifts or Division B wholesale sublimation supplies to get started.
+            Explore our Division A personalised gifts or Division B wholesale blank gift items to get started.
           </p>
           <Link
             to="/shop"
@@ -264,11 +286,6 @@ export function CartPage() {
 
             <div className="space-y-4">
               {items.map((item) => {
-                const unitPrice = getUnitPriceInr(item.product, item.variantId)
-                const lineTotal =
-                  unitPrice !== null
-                    ? `INR ${(unitPrice * item.quantity).toLocaleString('en-IN')}`
-                    : 'Custom Quote'
                 const design = item.customDesign
 
                 return (
@@ -333,8 +350,7 @@ export function CartPage() {
                             >
                               {item.product.variants.map((v) => (
                                 <option key={v.id} value={v.id} disabled={!v.available}>
-                                  {v.title} {v.priceInr !== null ? `— INR ${v.priceInr}` : ''}{' '}
-                                  {!v.available ? '(Out of Stock)' : ''}
+                                  {v.title} {!v.available ? '(Out of Stock)' : ''}
                                 </option>
                               ))}
                             </select>
@@ -344,10 +360,7 @@ export function CartPage() {
                         ) : null}
 
                         <p className="text-xs text-charcoal-soft">
-                          {unitPrice !== null
-                            ? `INR ${unitPrice.toLocaleString('en-IN')} / unit`
-                            : 'Custom quote via WhatsApp'}
-                          {' '}&bull; MOQ {item.product.minOrderQty}
+                          Custom quote via WhatsApp &bull; MOQ {item.product.minOrderQty}
                         </p>
 
                         {item.customNote ? (
@@ -380,7 +393,9 @@ export function CartPage() {
                     </div>
 
                     <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
-                      <p className="text-sm font-bold text-charcoal">{lineTotal}</p>
+                      <p className="text-xs font-bold tracking-wide text-champagne uppercase">
+                        Quote on WhatsApp
+                      </p>
 
                       <div className="flex items-center gap-2">
                         <div className="inline-flex items-center rounded-full border border-linen bg-ivory">
@@ -443,34 +458,36 @@ export function CartPage() {
               onSubmit={handlePrepareOrder}
               className="space-y-4 rounded-3xl border border-linen bg-white p-6 shadow-2xs"
             >
-              <h2 className="font-display text-2xl font-semibold text-charcoal">Checkout &amp; Delivery Details</h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-2xl font-semibold text-charcoal">Checkout &amp; Delivery Details</h2>
+                {!user ? (
+                  <Link
+                    to="/account"
+                    className="text-[11px] font-semibold text-champagne-dark underline hover:text-crimson"
+                  >
+                    Sign in to auto-fill
+                  </Link>
+                ) : null}
+              </div>
 
               <dl className="space-y-2 border-y border-linen py-3.5 text-sm">
                 <div className="flex justify-between">
-                  <dt className="text-charcoal-soft">
-                    {hasQuoteItems ? 'Subtotal (Priced Items)' : 'Subtotal'}
-                  </dt>
+                  <dt className="text-charcoal-soft">Items Selected</dt>
+                  <dd className="font-semibold text-charcoal">{items.length}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-charcoal-soft">Total Units</dt>
                   <dd className="font-semibold text-charcoal">
-                    {subtotalInr > 0 ? `INR ${subtotalInr.toLocaleString('en-IN')}` : 'Custom Quote'}
+                    {items.reduce((acc, i) => acc + i.quantity, 0)}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-charcoal-soft">Shipping</dt>
-                  <dd className="font-medium text-charcoal">
-                    {shippingInr === null
-                      ? 'Confirmed on WhatsApp'
-                      : shippingInr === 0
-                        ? 'FREE'
-                        : `INR ${shippingInr.toLocaleString('en-IN')}`}
-                  </dd>
+                  <dt className="text-charcoal-soft">Shipping &amp; Dispatch</dt>
+                  <dd className="font-medium text-charcoal">Confirmed on WhatsApp</dd>
                 </div>
-                <div className="flex justify-between border-t border-linen pt-2 text-base font-bold text-charcoal">
-                  <dt>Estimated Total</dt>
-                  <dd>
-                    {totalInr !== null
-                      ? `INR ${totalInr.toLocaleString('en-IN')}${hasQuoteItems ? ' + Quote' : ''}`
-                      : 'Custom Quote'}
-                  </dd>
+                <div className="flex justify-between border-t border-linen pt-2 text-base font-bold text-champagne">
+                  <dt>Quotation</dt>
+                  <dd>Confirmed on WhatsApp</dd>
                 </div>
               </dl>
 
@@ -484,7 +501,7 @@ export function CartPage() {
                     type="text"
                     required
                     value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
+                    onChange={(e) => setCustomerNameInput(e.target.value)}
                     placeholder="Full name or print studio name"
                     className="mt-1 w-full rounded-xl border border-linen bg-ivory px-3.5 py-2 text-sm text-charcoal focus:border-champagne focus:outline-none"
                   />
@@ -499,7 +516,7 @@ export function CartPage() {
                     type="tel"
                     required
                     value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    onChange={(e) => setCustomerPhoneInput(e.target.value)}
                     placeholder="10-digit WhatsApp number"
                     className="mt-1 w-full rounded-xl border border-linen bg-ivory px-3.5 py-2 text-sm text-charcoal focus:border-champagne focus:outline-none"
                   />
@@ -513,9 +530,17 @@ export function CartPage() {
                     id="order-email"
                     type="email"
                     value={customerEmail}
-                    onChange={(e) => setCustomerEmail(e.target.value)}
+                    onChange={(e) => setCustomerEmailInput(e.target.value)}
                     placeholder="you@example.com"
                     className="mt-1 w-full rounded-xl border border-linen bg-ivory px-3.5 py-2 text-sm text-charcoal focus:border-champagne focus:outline-none"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <PhoneVerificationBox
+                    phone={customerPhone}
+                    onVerificationChange={setPhoneVerifyState}
+                    compact
                   />
                 </div>
 
@@ -528,7 +553,7 @@ export function CartPage() {
                     type="text"
                     required
                     value={address}
-                    onChange={(e) => setAddress(e.target.value)}
+                    onChange={(e) => setAddressInput(e.target.value)}
                     placeholder="House/Shop no., Street, Landmark"
                     className="mt-1 w-full rounded-xl border border-linen bg-ivory px-3.5 py-2 text-sm text-charcoal focus:border-champagne focus:outline-none"
                   />
@@ -543,7 +568,7 @@ export function CartPage() {
                     type="text"
                     required
                     value={city}
-                    onChange={(e) => setCity(e.target.value)}
+                    onChange={(e) => setCityInput(e.target.value)}
                     placeholder="e.g. Pune"
                     className="mt-1 w-full rounded-xl border border-linen bg-ivory px-3.5 py-2 text-sm text-charcoal focus:border-champagne focus:outline-none"
                   />
@@ -558,7 +583,7 @@ export function CartPage() {
                     type="text"
                     required
                     value={stateName}
-                    onChange={(e) => setStateName(e.target.value)}
+                    onChange={(e) => setStateInput(e.target.value)}
                     placeholder="e.g. Maharashtra"
                     className="mt-1 w-full rounded-xl border border-linen bg-ivory px-3.5 py-2 text-sm text-charcoal focus:border-champagne focus:outline-none"
                   />
@@ -573,7 +598,7 @@ export function CartPage() {
                     type="text"
                     required
                     value={pincode}
-                    onChange={(e) => setPincode(e.target.value)}
+                    onChange={(e) => setPincodeInput(e.target.value)}
                     placeholder="e.g. 411001"
                     className="mt-1 w-full rounded-xl border border-linen bg-ivory px-3.5 py-2 text-sm text-charcoal focus:border-champagne focus:outline-none"
                   />

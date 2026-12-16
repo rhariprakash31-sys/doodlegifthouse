@@ -6,8 +6,6 @@ export const BUSINESS_INFO = {
   whatsappDisplay: '+91 90033 66219',
   whatsappUrl: 'https://wa.me/919003366219',
   phoneHref: 'tel:+919003366219',
-  email: 'betaxeroxcbe@gmail.com',
-  emailHref: 'mailto:betaxeroxcbe@gmail.com',
   instagramHandle: '@doodlegifthouse',
   instagramUrl: 'https://www.instagram.com/doodlegifthouse/',
   addressLines: [

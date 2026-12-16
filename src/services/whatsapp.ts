@@ -1,6 +1,5 @@
 import { BUSINESS_INFO } from '@/config/business'
 import { env } from '@/lib/env'
-import { formatProductPriceSummary, getUnitPriceInr } from '@/lib/pricing'
 import type { CartItem, CatalogProduct, ProductVariant } from '@/types'
 
 export type OrderingMethod = 'finished_gifts' | 'blank_products' | 'wholesale_enquiry' | 'mixed'
@@ -44,14 +43,6 @@ export function buildWhatsAppOrderSummaryText(
   ctx: WhatsAppOrderContext,
 ): string {
   const productBlocks = items.map((item, idx) => {
-    const unitPrice = getUnitPriceInr(item.product, item.variantId)
-    const unitPriceLabel =
-      unitPrice !== null ? `INR ${unitPrice.toLocaleString('en-IN')}` : 'Custom Quote'
-    const lineSubtotalLabel =
-      unitPrice !== null
-        ? `INR ${(unitPrice * item.quantity).toLocaleString('en-IN')}`
-        : 'Custom Quote'
-
     const divisionTag =
       item.product.division === 'blank' ? 'Division B — Blank' : 'Division A — Personalised'
 
@@ -75,30 +66,16 @@ export function buildWhatsAppOrderSummaryText(
 
     return [
       `${idx + 1}. Product Name: ${item.product.name}`,
+      `   SKU: ${item.product.sku}`,
       `   Product Type: ${item.product.productType} (${divisionTag})`,
       `   Quantity: ${item.quantity}`,
-      `   Unit Price: ${unitPriceLabel}`,
-      `   Subtotal: ${lineSubtotalLabel}`,
+      `   Pricing: Custom Quote on WhatsApp`,
       `   Personalisation Details: ${personalisationDetails}`,
     ].join('\n')
   })
 
-  const shippingLine =
-    ctx.shippingInr === null
-      ? 'Shipping: To be confirmed by studio'
-      : ctx.shippingInr === 0
-        ? 'Shipping: FREE'
-        : `Shipping: INR ${ctx.shippingInr.toLocaleString('en-IN')}`
-
-  const totalLine =
-    ctx.totalInr !== null
-      ? ctx.hasQuoteItems
-        ? `INR ${ctx.totalInr.toLocaleString('en-IN')} + Custom Quote Items`
-        : `INR ${ctx.totalInr.toLocaleString('en-IN')}`
-      : 'Pending Custom Quote'
-
   return [
-    'DOODLE GIFT HOUSE – NEW ORDER',
+    'DOODLE GIFT HOUSE – NEW QUOTE & ORDER ENQUIRY',
     `Order Reference: ${ctx.orderNumber ?? 'Pending Studio Reference'}`,
     `Order Type: ${formatOrderingMethodLabel(ctx.orderingMethod)}`,
     `Customer Name: ${ctx.customerName}`,
@@ -106,14 +83,13 @@ export function buildWhatsAppOrderSummaryText(
     `Customer Contact: ${ctx.customerPhone}${ctx.customerEmail ? ` | ${ctx.customerEmail}` : ''}`,
     `Delivery Address: ${ctx.shippingAddress.address}, ${ctx.shippingAddress.city}, ${ctx.shippingAddress.state} - ${ctx.shippingAddress.pincode}`,
     '',
-    'ORDER ITEMS:',
+    'ENQUIRY ITEMS:',
     ...productBlocks,
     '',
-    `Subtotal: ${ctx.subtotalInr > 0 ? `INR ${ctx.subtotalInr.toLocaleString('en-IN')}` : 'Custom Quote'}`,
-    shippingLine,
+    `Shipping: To be confirmed on WhatsApp`,
     `Additional Instructions: ${ctx.customerNote?.trim() ? ctx.customerNote.trim() : 'None'}`,
-    `Total Order Amount: ${totalLine}`,
-    'Status: Pending Manual Review (Customer reviews and sends in WhatsApp; payment confirmed after studio verification)',
+    'Pricing Summary: Custom quote confirmed directly by studio on WhatsApp',
+    'Status: Pending Studio Quote & Artwork Confirmation',
   ]
     .filter(Boolean)
     .join('\n')
@@ -133,12 +109,6 @@ export function buildProductEnquiryWhatsAppUrl(params: {
   quantity: number
   customNote?: string
 }): string {
-  const priceSummary = formatProductPriceSummary(params.product)
-  const unitPrice =
-    params.variant && params.variant.priceInr !== null && params.product.division === 'blank'
-      ? `INR ${params.variant.priceInr.toLocaleString('en-IN')}`
-      : priceSummary.primaryLabel
-
   const msg = [
     'DOODLE GIFT HOUSE – PRODUCT ENQUIRY',
     `Product Name: ${params.product.name}`,
@@ -148,7 +118,7 @@ export function buildProductEnquiryWhatsAppUrl(params: {
       ? `Variant: ${params.variant.title}`
       : '',
     `Quantity Requested: ${params.quantity} (MOQ: ${params.product.minOrderQty})`,
-    `Reference Price: ${unitPrice}`,
+    'Pricing: Please share custom quote on WhatsApp',
     params.customNote?.trim() ? `Personalisation Details: ${params.customNote.trim()}` : '',
     'Please share availability, customisation turnaround, and dispatch details.',
   ]

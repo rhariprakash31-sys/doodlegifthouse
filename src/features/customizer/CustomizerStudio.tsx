@@ -7,15 +7,18 @@ import {
   ImagePlus,
   Lock,
   Move,
+  Redo2,
   RotateCcw,
   RotateCw,
   Save,
   ShoppingBag,
   Sparkles,
   Type,
+  Undo2,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react'
 import { Link } from 'react-router'
-import { Product3DViewer } from '@/components/three/Product3DViewer'
 import {
   createThumbnailDataUrl,
   renderPrintSheetCanvas,
@@ -29,6 +32,10 @@ import {
   STUDIO_FONTS,
   TEXT_COLOR_SWATCHES,
 } from '@/features/customizer/editorProfiles'
+import {
+  createSampleArtworkDataUrl,
+  SAMPLE_ARTWORKS,
+} from '@/features/customizer/sampleArtworks'
 import { useCart } from '@/features/cart/useCart'
 import { loadImageElement, validateAndReadCustomerImage } from '@/lib/imageValidation'
 import { loadPrivateDesignAssets, savePrivateDesignAssets } from '@/lib/privateDesignStore'
@@ -52,7 +59,7 @@ interface CustomizerStudioProps {
   onDesignSaved?: (design: SavedCustomDesign) => void
 }
 
-type PreviewMode = '3d' | 'mockup' | 'crop' | 'print-sheet'
+type PreviewMode = 'mockup' | 'crop' | 'print-sheet'
 
 export function CustomizerStudio({
   product,
@@ -65,7 +72,10 @@ export function CustomizerStudio({
   const [config, setConfig] = useState<CustomDesignConfig>(
     () => initialDesign?.config ?? createDefaultDesignConfig(defaultEditor),
   )
-  const [previewMode, setPreviewMode] = useState<PreviewMode>('3d')
+  const [pastHistory, setPastHistory] = useState<CustomDesignConfig[]>([])
+  const [futureHistory, setFutureHistory] = useState<CustomDesignConfig[]>([])
+  const [previewMode, setPreviewMode] = useState<PreviewMode>('mockup')
+  const [showGuides, setShowGuides] = useState(false)
 
   const [originalImageUrl, setOriginalImageUrl] = useState<string | null>(null)
   const [originalFileName, setOriginalFileName] = useState<string | null>(
@@ -116,7 +126,7 @@ export function CustomizerStudio({
 
   useEffect(() => {
     if (previewMode === 'mockup' && mockupCanvasRef.current) {
-      renderProductMockupCanvas(mockupCanvasRef.current, printSheetCanvas, config)
+      renderProductMockupCanvas(mockupCanvasRef.current, printSheetCanvas, config, { showGuides })
     }
     if (previewMode === 'print-sheet' && printPreviewCanvasRef.current) {
       const target = printPreviewCanvasRef.current
@@ -135,15 +145,74 @@ export function CustomizerStudio({
         ctx.drawImage(printSheetCanvas, (target.width - dw) / 2, (target.height - dh) / 2, dw, dh)
       }
     }
-  }, [printSheetCanvas, config, previewMode])
+  }, [printSheetCanvas, config, previewMode, showGuides])
+
+  const handleLoadSample = useCallback(async (presetId: string) => {
+    setUploadError(null)
+    const preset = SAMPLE_ARTWORKS.find((p) => p.id === presetId) ?? SAMPLE_ARTWORKS[0]
+    const dataUrl = createSampleArtworkDataUrl(preset.id)
+    try {
+      const img = await loadImageElement(dataUrl)
+      setOriginalImageUrl(dataUrl)
+      setOriginalFileName(`${preset.id}-sample.png`)
+      setDecodedImage(img)
+      setImageDimensions({ width: img.naturalWidth, height: img.naturalHeight })
+      setConfig((prev) => ({
+        ...prev,
+        primaryText: prev.primaryText || preset.defaultTitle,
+        secondaryText: prev.secondaryText || preset.defaultSubtext,
+        crop: { x: 0, y: 0 },
+        zoom: 1,
+        rotation: 0,
+        croppedAreaPixels: null,
+      }))
+      setPreviewMode('mockup')
+      setStatusBanner(`Loaded studio sample "${preset.label}" — try switching mug, lamp, or frame views.`)
+    } catch {
+      setUploadError('Could not load studio sample preview.')
+    }
+  }, [])
 
   const updateConfig = useCallback(
     <K extends keyof CustomDesignConfig>(key: K, value: CustomDesignConfig[K]) => {
-      setConfig((prev) => ({ ...prev, [key]: value }))
+      setConfig((prev) => {
+        if (Object.is(prev[key], value)) return prev
+        setPastHistory((h) => [...h.slice(-24), prev])
+        setFutureHistory([])
+        return { ...prev, [key]: value }
+      })
       setSavedDesign(null)
     },
     [],
   )
+
+  const handleUndo = useCallback(() => {
+    setPastHistory((past) => {
+      if (past.length === 0) return past
+      const previous = past[past.length - 1]
+      setConfig((curr) => {
+        setFutureHistory((future) => [curr, ...future.slice(0, 24)])
+        return previous
+      })
+      setSavedDesign(null)
+      setStatusBanner('Reverted last studio change.')
+      return past.slice(0, -1)
+    })
+  }, [])
+
+  const handleRedo = useCallback(() => {
+    setFutureHistory((future) => {
+      if (future.length === 0) return future
+      const [next, ...rest] = future
+      setConfig((curr) => {
+        setPastHistory((past) => [...past.slice(-24), curr])
+        return next
+      })
+      setSavedDesign(null)
+      setStatusBanner('Restored studio change.')
+      return rest
+    })
+  }, [])
 
   const handleFileProcess = async (file: File) => {
     setUploadError(null)
@@ -191,21 +260,27 @@ export function CustomizerStudio({
   }, [])
 
   const handleSwitchEditor = (editorType: EditorType) => {
-    setConfig((prev) => ({
-      ...createDefaultDesignConfig(editorType),
-      primaryText: prev.primaryText,
-      secondaryText: prev.secondaryText,
-      fontFamily: prev.fontFamily,
-      textColor: prev.textColor,
-      designTheme: prev.designTheme,
-      rotation: prev.rotation,
-      zoom: prev.zoom,
-      crop: prev.crop,
-    }))
+    setConfig((prev) => {
+      setPastHistory((past) => [...past.slice(-24), prev])
+      setFutureHistory([])
+      return {
+        ...createDefaultDesignConfig(editorType),
+        primaryText: prev.primaryText,
+        secondaryText: prev.secondaryText,
+        fontFamily: prev.fontFamily,
+        textColor: prev.textColor,
+        designTheme: prev.designTheme,
+        rotation: prev.rotation,
+        zoom: prev.zoom,
+        crop: prev.crop,
+      }
+    })
     setSavedDesign(null)
   }
 
   const handleResetDesign = () => {
+    setPastHistory((past) => [...past.slice(-24), config])
+    setFutureHistory([])
     setConfig(createDefaultDesignConfig(config.editorType))
     setOriginalImageUrl(null)
     setOriginalFileName(null)
@@ -347,8 +422,7 @@ export function CustomizerStudio({
             <div className="inline-flex flex-wrap rounded-full border border-linen bg-ivory p-1">
               {(
                 [
-                  { id: '3d', label: 'Live 3D GLB' },
-                  { id: 'mockup', label: '2D Mockup' },
+                  { id: 'mockup', label: 'Live Mockup' },
                   { id: 'crop', label: 'Crop & Reposition' },
                   { id: 'print-sheet', label: 'Print Sheet PNG' },
                 ] as const
@@ -368,30 +442,81 @@ export function CustomizerStudio({
               ))}
             </div>
 
-            <span className="text-[11px] font-medium text-charcoal-soft">
-              Output: {profile.printWidth} &times; {profile.printHeight} px PNG
-            </span>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-charcoal-soft">
+              <div className="inline-flex items-center gap-1 rounded-full border border-linen bg-ivory p-0.5">
+                <button
+                  type="button"
+                  onClick={handleUndo}
+                  disabled={pastHistory.length === 0}
+                  aria-label="Undo last studio change"
+                  title="Undo"
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-charcoal transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Undo2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Undo</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRedo}
+                  disabled={futureHistory.length === 0}
+                  aria-label="Redo studio change"
+                  title="Redo"
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-charcoal transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Redo2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Redo</span>
+                </button>
+              </div>
+              {previewMode === 'mockup' ? (
+                <button
+                  type="button"
+                  onClick={() => setShowGuides((s) => !s)}
+                  className={`rounded-full border px-3 py-1 font-semibold transition ${
+                    showGuides
+                      ? 'border-champagne bg-champagne-light text-champagne'
+                      : 'border-linen bg-white text-charcoal-soft hover:border-champagne'
+                  }`}
+                >
+                  {showGuides ? 'Hide Print Guides' : 'Show Print Guides'}
+                </button>
+              ) : null}
+              <span>
+                Output: {profile.printWidth} &times; {profile.printHeight} px PNG
+              </span>
+            </div>
           </div>
 
-          {previewMode === '3d' ? (
-            <Product3DViewer
-              modelType={config.editorType}
-              label={`${profile.label} (Customer Texture Sync)`}
-              initialAngle="front"
-              textureCanvas={printSheetCanvas}
-              designConfig={config}
-              heightClassName="h-[340px] sm:h-[460px]"
-            />
-          ) : (
           <div className="relative overflow-hidden rounded-3xl border border-linen bg-ivory-deep">
             {previewMode === 'mockup' ? (
-              <canvas
-                ref={mockupCanvasRef}
-                width={760}
-                height={580}
-                aria-label="Personalised product mockup preview"
-                className="h-auto w-full touch-none"
-              />
+              <div className="relative">
+                <canvas
+                  ref={mockupCanvasRef}
+                  width={760}
+                  height={580}
+                  aria-label="Personalised product mockup preview"
+                  className="h-auto w-full touch-none"
+                />
+                {!decodedImage ? (
+                  <div className="pointer-events-none absolute inset-x-4 bottom-4 flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-charcoal/95 px-4 py-2 text-xs font-semibold text-ivory shadow-md backdrop-blur transition hover:bg-champagne-dark"
+                    >
+                      <ImagePlus className="h-3.5 w-3.5 text-champagne-light" />
+                      Upload Your Photo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleLoadSample('floral-couple')}
+                      className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-champagne/40 bg-white/95 px-4 py-2 text-xs font-semibold text-charcoal shadow-md backdrop-blur transition hover:border-champagne"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-champagne-dark" />
+                      Preview Sample Artwork
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             ) : null}
 
             {previewMode === 'print-sheet' ? (
@@ -425,16 +550,22 @@ export function CustomizerStudio({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="mt-4 rounded-full bg-champagne px-5 py-2 text-xs font-semibold text-charcoal uppercase"
+                      className="mt-4 rounded-full bg-champagne px-5 py-2 text-xs font-semibold text-white uppercase hover:bg-crimson"
                     >
                       Choose Photo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleLoadSample('floral-couple')}
+                      className="mt-2 rounded-full border border-ivory/30 px-4 py-1.5 text-[11px] font-semibold text-ivory/90 hover:border-champagne"
+                    >
+                      Or Load Studio Sample Artwork
                     </button>
                   </div>
                 )}
               </div>
             ) : null}
           </div>
-          )}
 
           {/* Product-specific quick view controls right under canvas */}
           {config.editorType === 'mug' ? (
@@ -600,6 +731,22 @@ export function CustomizerStudio({
               </div>
             ) : null}
 
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              <span className="text-[10.5px] font-semibold text-charcoal-soft uppercase">
+                Try Studio Samples:
+              </span>
+              {SAMPLE_ARTWORKS.map((sample) => (
+                <button
+                  key={sample.id}
+                  type="button"
+                  onClick={() => void handleLoadSample(sample.id)}
+                  className="rounded-full border border-linen bg-white px-2.5 py-1 text-[10.5px] font-semibold text-charcoal transition hover:border-champagne hover:text-champagne-dark"
+                >
+                  {sample.label}
+                </button>
+              ))}
+            </div>
+
             <p className="mt-3 flex items-center gap-1.5 text-[11px] text-sage-dark">
               <Lock className="h-3.5 w-3.5 shrink-0" />
               Original image stays private in your browser (never publicly exposed).
@@ -639,10 +786,28 @@ export function CustomizerStudio({
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <label className="space-y-1">
-                <span className="flex justify-between text-charcoal-soft">
+              <div className="space-y-1">
+                <span className="flex items-center justify-between text-charcoal-soft">
                   <span>Crop Zoom</span>
-                  <span>{config.zoom.toFixed(1)}x</span>
+                  <span className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label="Zoom out"
+                      onClick={() => updateConfig('zoom', Math.max(1, Number((config.zoom - 0.1).toFixed(2))))}
+                      className="rounded border border-linen bg-white p-0.5 text-charcoal hover:border-champagne"
+                    >
+                      <ZoomOut className="h-3 w-3" />
+                    </button>
+                    <span>{config.zoom.toFixed(1)}x</span>
+                    <button
+                      type="button"
+                      aria-label="Zoom in"
+                      onClick={() => updateConfig('zoom', Math.min(3, Number((config.zoom + 0.1).toFixed(2))))}
+                      className="rounded border border-linen bg-white p-0.5 text-charcoal hover:border-champagne"
+                    >
+                      <ZoomIn className="h-3 w-3" />
+                    </button>
+                  </span>
                 </span>
                 <input
                   type="range"
@@ -653,7 +818,7 @@ export function CustomizerStudio({
                   onChange={(e) => updateConfig('zoom', Number(e.target.value))}
                   className="w-full accent-champagne-dark"
                 />
-              </label>
+              </div>
 
               <label className="space-y-1">
                 <span className="flex justify-between text-charcoal-soft">

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Box, ImagePlus, Pencil, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react'
+import { ImagePlus, Pencil, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react'
 import { useCatalog } from '@/features/catalog/useCatalog'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import {
@@ -10,18 +10,15 @@ import {
   fetchAdminCategories,
   fetchAdminProducts,
   fetchImagesForProduct,
-  fetchModelsForProduct,
   fetchVariantsForProduct,
   uploadAdminProductImage,
-  uploadAdminProductModel,
   upsertAdminProduct,
   type AdminCategoryRecord,
   type AdminProductImageRecord,
-  type AdminProductModelRecord,
   type AdminProductRecord,
   type AdminVariantRecord,
 } from '@/services/supabaseAdmin'
-import type { Model3DType, ModelPreset, ProductDivision, StockStatus } from '@/types'
+import type { ModelPreset, ProductDivision, StockStatus } from '@/types'
 
 interface SpecPair {
   key: string
@@ -58,15 +55,13 @@ export function AdminProductsView() {
   const [capacity, setCapacity] = useState('')
   const [colour, setColour] = useState('')
   const [sizesCsv, setSizesCsv] = useState('')
-  const [retailPrice, setRetailPrice] = useState('')
-  const [wholesalePrice, setWholesalePrice] = useState('')
   const [minOrderQty, setMinOrderQty] = useState('1')
   const [stockCount, setStockCount] = useState('')
   const [stockStatus, setStockStatus] = useState<StockStatus>('in_stock')
   const [isAvailable, setIsAvailable] = useState(true)
   const [customisationAvailable, setCustomisationAvailable] = useState(true)
   const [modelPreset, setModelPreset] = useState<ModelPreset>('mug')
-  const [accentHex, setAccentHex] = useState('#c5a059')
+  const [accentHex, setAccentHex] = useState('#23217c')
   const [specs, setSpecs] = useState<SpecPair[]>([{ key: 'Finish', value: '' }])
   const [saving, setSaving] = useState(false)
 
@@ -74,12 +69,9 @@ export function AdminProductsView() {
   const [variants, setVariants] = useState<AdminVariantRecord[]>([])
   const [varTitle, setVarTitle] = useState('')
   const [varSku, setVarSku] = useState('')
-  const [varPrice, setVarPrice] = useState('')
 
   const [images, setImages] = useState<AdminProductImageRecord[]>([])
   const [imgAngle, setImgAngle] = useState('Front Studio View')
-  const [models, setModels] = useState<AdminProductModelRecord[]>([])
-  const [uploadModelType, setUploadModelType] = useState<Model3DType>('mug')
 
   const reload = async () => {
     setLoading(true)
@@ -135,19 +127,16 @@ export function AdminProductsView() {
     setCapacity('')
     setColour('')
     setSizesCsv('')
-    setRetailPrice('')
-    setWholesalePrice('')
     setMinOrderQty('1')
     setStockCount('')
     setStockStatus('made_to_order')
     setIsAvailable(true)
     setCustomisationAvailable(true)
     setModelPreset('mug')
-    setAccentHex('#c5a059')
+    setAccentHex('#23217c')
     setSpecs([{ key: 'Finish', value: '' }])
     setVariants([])
     setImages([])
-    setModels([])
     setEditorOpen(true)
   }
 
@@ -166,8 +155,6 @@ export function AdminProductsView() {
     setCapacity(p.capacity ?? '')
     setColour(p.colour ?? '')
     setSizesCsv((p.available_sizes ?? []).join(', '))
-    setRetailPrice(p.retail_price_inr !== null ? String(p.retail_price_inr) : '')
-    setWholesalePrice(p.wholesale_price_inr !== null ? String(p.wholesale_price_inr) : '')
     setMinOrderQty(String(p.min_order_qty))
     setStockCount(p.stock_count !== null ? String(p.stock_count) : '')
     setStockStatus(p.stock_status)
@@ -179,14 +166,12 @@ export function AdminProductsView() {
     setSpecs(pairs.length > 0 ? pairs : [{ key: '', value: '' }])
     setEditorOpen(true)
 
-    const [v, imgs, mods] = await Promise.all([
+    const [v, imgs] = await Promise.all([
       fetchVariantsForProduct(p.id),
       fetchImagesForProduct(p.id),
-      fetchModelsForProduct(p.id),
     ])
     setVariants(v)
     setImages(imgs)
-    setModels(mods)
   }
 
   const handleSaveProduct = async (e: FormEvent) => {
@@ -228,8 +213,8 @@ export function AdminProductsView() {
         .map((s) => s.trim())
         .filter(Boolean),
       specifications: specMap,
-      retail_price_inr: retailPrice ? Number(retailPrice) : null,
-      wholesale_price_inr: wholesalePrice ? Number(wholesalePrice) : null,
+      retail_price_inr: null,
+      wholesale_price_inr: null,
       min_order_qty: Math.max(1, Number(minOrderQty) || 1),
       stock_count: stockCount !== '' ? Number(stockCount) : null,
       stock_status: stockStatus,
@@ -245,7 +230,7 @@ export function AdminProductsView() {
       return
     }
     setEditingId(res.productId)
-    setNotice(editingId ? 'Product updated in Supabase.' : 'New product created! You can now add variants, images, or a 3D model below.')
+    setNotice(editingId ? 'Product updated in Supabase.' : 'New product created! You can now add variants or images below.')
     await Promise.all([reload(), refreshCatalog()])
   }
 
@@ -258,15 +243,6 @@ export function AdminProductsView() {
     e.target.value = ''
   }
 
-  const handleUploadModel = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file || !editingId) return
-    const res = await uploadAdminProductModel(editingId, uploadModelType, file)
-    if (res.error) setError(res.error)
-    else setModels(await fetchModelsForProduct(editingId))
-    e.target.value = ''
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -275,7 +251,7 @@ export function AdminProductsView() {
             Catalogue Manager
           </p>
           <h1 className="font-display text-3xl font-semibold text-charcoal sm:text-4xl">
-            Products, Variants &amp; 3D Assets ({filtered.length})
+            Products &amp; Variants ({filtered.length})
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -334,8 +310,7 @@ export function AdminProductsView() {
             <tr>
               <th className="py-2 pr-4">Product</th>
               <th className="py-2 pr-4">Category</th>
-              <th className="py-2 pr-4">Retail</th>
-              <th className="py-2 pr-4">Wholesale</th>
+              <th className="py-2 pr-4">Quote Mode</th>
               <th className="py-2 pr-4">MOQ / Stock</th>
               <th className="py-2">Actions</th>
             </tr>
@@ -350,11 +325,8 @@ export function AdminProductsView() {
                   </div>
                 </td>
                 <td className="py-3 pr-4 text-charcoal-soft">{p.category_name}</td>
-                <td className="py-3 pr-4 font-semibold text-charcoal">
-                  {p.retail_price_inr !== null ? `INR ${p.retail_price_inr}` : 'Quote'}
-                </td>
-                <td className="py-3 pr-4 font-semibold text-charcoal">
-                  {p.wholesale_price_inr !== null ? `INR ${p.wholesale_price_inr}` : '—'}
+                <td className="py-3 pr-4 font-semibold text-champagne">
+                  {p.division === 'blank' ? 'Wholesale Quote' : 'Custom Quote'}
                 </td>
                 <td className="py-3 pr-4">
                   <span className="text-charcoal-soft">MOQ {p.min_order_qty}</span> &bull;{' '}
@@ -517,28 +489,6 @@ export function AdminProductsView() {
                     type="text"
                     value={productType}
                     onChange={(e) => setProductType(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-linen bg-white px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="font-semibold text-charcoal uppercase">Retail Price (INR)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={retailPrice}
-                    onChange={(e) => setRetailPrice(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-linen bg-white px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="font-semibold text-charcoal uppercase">Wholesale Price (INR)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={wholesalePrice}
-                    onChange={(e) => setWholesalePrice(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-linen bg-white px-3 py-2 text-sm"
                   />
                 </div>
@@ -717,13 +667,13 @@ export function AdminProductsView() {
               </button>
             </form>
 
-            {/* Variants, Multiple Images, and 3D Models (available once product has an ID) */}
+            {/* Variants and Multiple Images (available once product has an ID) */}
             {editingId ? (
               <div className="mt-6 space-y-5 border-t border-linen pt-6 text-xs">
                 {/* Variations */}
                 <div className="space-y-3 rounded-2xl border border-linen bg-white p-4">
                   <p className="font-semibold text-charcoal uppercase">Product Variations ({variants.length})</p>
-                  <div className="grid gap-2 sm:grid-cols-4">
+                  <div className="grid gap-2 sm:grid-cols-3">
                     <input
                       type="text"
                       value={varTitle}
@@ -738,13 +688,6 @@ export function AdminProductsView() {
                       placeholder="Variant SKU"
                       className="rounded-lg border border-linen bg-ivory px-3 py-1.5"
                     />
-                    <input
-                      type="number"
-                      value={varPrice}
-                      onChange={(e) => setVarPrice(e.target.value)}
-                      placeholder="Price INR"
-                      className="rounded-lg border border-linen bg-ivory px-3 py-1.5"
-                    />
                     <button
                       type="button"
                       onClick={async () => {
@@ -753,14 +696,13 @@ export function AdminProductsView() {
                           product_id: editingId,
                           title: varTitle.trim(),
                           sku: varSku.trim() || null,
-                          price_inr: varPrice ? Number(varPrice) : null,
+                          price_inr: null,
                           stock_count: null,
                           available: true,
                           weight_grams: null,
                         })
                         setVarTitle('')
                         setVarSku('')
-                        setVarPrice('')
                         setVariants(await fetchVariantsForProduct(editingId))
                       }}
                       className="rounded-full bg-charcoal px-4 py-1.5 font-semibold text-champagne-light"
@@ -772,8 +714,7 @@ export function AdminProductsView() {
                   {variants.map((v) => (
                     <div key={v.id} className="flex items-center justify-between rounded-xl bg-ivory px-3 py-2">
                       <span>
-                        <strong>{v.title}</strong> {v.sku ? `(${v.sku})` : ''} &bull;{' '}
-                        {v.price_inr !== null ? `INR ${v.price_inr}` : 'Default price'}
+                        <strong>{v.title}</strong> {v.sku ? `(${v.sku})` : ''} &bull; Quote on WhatsApp
                       </span>
                       <button
                         type="button"
@@ -837,46 +778,6 @@ export function AdminProductsView() {
                       </div>
                     ))}
                   </div>
-                </div>
-
-                {/* 3D Models */}
-                <div className="space-y-3 rounded-2xl border border-linen bg-white p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-charcoal uppercase">
-                      3D Models ({models.length})
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <select
-                        value={uploadModelType}
-                        onChange={(e) => setUploadModelType(e.target.value as Model3DType)}
-                        className="rounded-lg border border-linen bg-ivory px-2.5 py-1"
-                      >
-                        <option value="mug">mug</option>
-                        <option value="bottle">bottle</option>
-                        <option value="mobile-case">mobile-case</option>
-                        <option value="photo-frame">photo-frame</option>
-                        <option value="cushion">cushion</option>
-                        <option value="keychain">keychain</option>
-                        <option value="tshirt">tshirt</option>
-                        <option value="led-lamp">led-lamp</option>
-                      </select>
-                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-charcoal px-3 py-1.5 font-semibold text-champagne-light">
-                        <Box className="h-3.5 w-3.5" />
-                        Upload .GLB/.GLTF
-                        <input
-                          type="file"
-                          accept=".glb,.gltf"
-                          onChange={handleUploadModel}
-                          className="hidden"
-                        />
-                      </label>
-                    </div>
-                  </div>
-                  {models.map((m) => (
-                    <div key={m.id} className="rounded-xl bg-ivory px-3 py-2">
-                      <strong>{m.model_type}</strong> &bull; {m.storage_path}
-                    </div>
-                  ))}
                 </div>
               </div>
             ) : null}

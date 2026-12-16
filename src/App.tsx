@@ -1,8 +1,10 @@
 import { Suspense, lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AdminAuthProvider } from '@/features/auth/AdminAuthProvider'
+import { CustomerAuthProvider } from '@/features/auth/CustomerAuthProvider'
 import { CartProvider } from '@/features/cart/CartContext'
 import { CatalogProvider } from '@/features/catalog/CatalogContext'
+import { QuickViewProvider } from '@/features/products/QuickViewModal'
 import { SiteContentProvider } from '@/features/siteContent/SiteContentProvider'
 import { WishlistProvider } from '@/features/wishlist/WishlistContext'
 import { MainLayout } from '@/layouts/MainLayout'
@@ -15,6 +17,9 @@ const ProductDetailsPage = lazy(() =>
 const BlankProductsPage = lazy(() =>
   import('@/pages/BlankProductsPage').then((m) => ({ default: m.BlankProductsPage })),
 )
+const AboutPage = lazy(() =>
+  import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage })),
+)
 const PersonalisedGiftsPage = lazy(() =>
   import('@/pages/PersonalisedGiftsPage').then((m) => ({ default: m.PersonalisedGiftsPage })),
 )
@@ -25,6 +30,9 @@ const ContactPage = lazy(() =>
   import('@/pages/ContactPage').then((m) => ({ default: m.ContactPage })),
 )
 const CartPage = lazy(() => import('@/pages/CartPage').then((m) => ({ default: m.CartPage })))
+const AccountPage = lazy(() =>
+  import('@/pages/AccountPage').then((m) => ({ default: m.AccountPage })),
+)
 const NotFoundPage = lazy(() =>
   import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 )
@@ -62,43 +70,50 @@ function RouteLoader() {
 export function App() {
   return (
     <AdminAuthProvider>
-      <SiteContentProvider>
-        <CatalogProvider>
-          <WishlistProvider>
-            <CartProvider>
-              <BrowserRouter>
-                <Suspense fallback={<RouteLoader />}>
-                  <Routes>
-                    <Route element={<MainLayout />}>
-                      <Route index element={<HomePage />} />
-                      <Route path="shop" element={<ShopPage />} />
-                      <Route path="product/:slug" element={<ProductDetailsPage />} />
-                      <Route path="blank-products" element={<BlankProductsPage />} />
-                      <Route path="personalised-gifts" element={<PersonalisedGiftsPage />} />
-                      <Route path="customize" element={<CustomizePage />} />
-                      <Route path="customize/:slug" element={<CustomizePage />} />
-                      <Route path="contact" element={<ContactPage />} />
-                      <Route path="cart" element={<CartPage />} />
-                      <Route path="dashboard" element={<Navigate to="/admin" replace />} />
-                      <Route path="admin/login" element={<AdminLayout />} />
-                      <Route path="admin" element={<AdminLayout />}>
-                        <Route index element={<AdminOverviewView />} />
+      <CustomerAuthProvider>
+        <SiteContentProvider>
+          <CatalogProvider>
+            <WishlistProvider>
+              <CartProvider>
+                <QuickViewProvider>
+                  <BrowserRouter>
+                    <Suspense fallback={<RouteLoader />}>
+                      <Routes>
+                        <Route element={<MainLayout />}>
+                          <Route index element={<HomePage />} />
+                          <Route path="shop" element={<ShopPage />} />
+                          <Route path="product/:slug" element={<ProductDetailsPage />} />
+                          <Route path="blank-products" element={<BlankProductsPage />} />
+                          <Route path="personalised-gifts" element={<PersonalisedGiftsPage />} />
+                          <Route path="customize" element={<CustomizePage />} />
+                          <Route path="customize/:slug" element={<CustomizePage />} />
+                          <Route path="about" element={<AboutPage />} />
+                          <Route path="contact" element={<ContactPage />} />
+                        <Route path="cart" element={<CartPage />} />
+                        <Route path="account" element={<AccountPage />} />
+                        <Route path="login" element={<AccountPage />} />
                         <Route path="dashboard" element={<Navigate to="/admin" replace />} />
-                        <Route path="products" element={<AdminProductsView />} />
-                        <Route path="categories" element={<AdminCategoriesView />} />
-                        <Route path="orders" element={<AdminOrdersView />} />
-                        <Route path="pages" element={<AdminPagesView />} />
-                        <Route path="import" element={<AdminImportView />} />
+                        <Route path="admin/login" element={<AdminLayout />} />
+                        <Route path="admin" element={<AdminLayout />}>
+                          <Route index element={<AdminOverviewView />} />
+                          <Route path="dashboard" element={<Navigate to="/admin" replace />} />
+                          <Route path="products" element={<AdminProductsView />} />
+                          <Route path="categories" element={<AdminCategoriesView />} />
+                          <Route path="orders" element={<AdminOrdersView />} />
+                          <Route path="pages" element={<AdminPagesView />} />
+                          <Route path="import" element={<AdminImportView />} />
+                        </Route>
+                        <Route path="*" element={<NotFoundPage />} />
                       </Route>
-                      <Route path="*" element={<NotFoundPage />} />
-                    </Route>
-                  </Routes>
-                </Suspense>
-              </BrowserRouter>
-            </CartProvider>
-          </WishlistProvider>
-        </CatalogProvider>
-      </SiteContentProvider>
+                    </Routes>
+                  </Suspense>
+                </BrowserRouter>
+                </QuickViewProvider>
+              </CartProvider>
+            </WishlistProvider>
+          </CatalogProvider>
+        </SiteContentProvider>
+      </CustomerAuthProvider>
     </AdminAuthProvider>
   )
 }

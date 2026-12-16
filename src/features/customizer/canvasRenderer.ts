@@ -289,6 +289,85 @@ export function createThumbnailDataUrl(source: HTMLCanvasElement, maxWidth = 480
   return thumb.toDataURL('image/png')
 }
 
+function drawStudioBackdrop(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  darkStage = false,
+): void {
+  if (darkStage) {
+    const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.42, 40, w * 0.5, h * 0.5, w * 0.72)
+    bgGrad.addColorStop(0, '#2c2924')
+    bgGrad.addColorStop(0.6, '#1b1a18')
+    bgGrad.addColorStop(1, '#121110')
+    ctx.fillStyle = bgGrad
+    ctx.fillRect(0, 0, w, h)
+
+    // Illuminated tabletop plane
+    const tableGrad = ctx.createLinearGradient(0, h * 0.74, 0, h)
+    tableGrad.addColorStop(0, '#24211c')
+    tableGrad.addColorStop(1, '#141210')
+    ctx.fillStyle = tableGrad
+    ctx.fillRect(0, h * 0.74, w, h * 0.26)
+    return
+  }
+
+  // Soft daylight architectural backdrop + warm ivory marble tabletop
+  const wallGrad = ctx.createRadialGradient(w * 0.36, h * 0.28, 30, w * 0.5, h * 0.5, w * 0.78)
+  wallGrad.addColorStop(0, '#ffffff')
+  wallGrad.addColorStop(0.55, '#f6f2eb')
+  wallGrad.addColorStop(1, '#e8e0d5')
+  ctx.fillStyle = wallGrad
+  ctx.fillRect(0, 0, w, h)
+
+  // Sunlight window diagonal beam
+  ctx.save()
+  const sunBeam = ctx.createLinearGradient(0, 0, w * 0.7, h * 0.75)
+  sunBeam.addColorStop(0, 'rgba(255, 252, 245, 0.42)')
+  sunBeam.addColorStop(0.5, 'rgba(255, 249, 238, 0.14)')
+  sunBeam.addColorStop(1, 'rgba(255, 255, 255, 0)')
+  ctx.fillStyle = sunBeam
+  ctx.fillRect(0, 0, w, h)
+  ctx.restore()
+
+  // Warm tabletop surface plane
+  const tableGrad = ctx.createLinearGradient(0, h * 0.74, 0, h)
+  tableGrad.addColorStop(0, 'rgba(232, 224, 212, 0.85)')
+  tableGrad.addColorStop(0.12, '#ede6dc')
+  tableGrad.addColorStop(1, '#ded4c7')
+  ctx.fillStyle = tableGrad
+  ctx.fillRect(0, h * 0.74, w, h * 0.26)
+
+  ctx.strokeStyle = 'rgba(205, 194, 178, 0.45)'
+  ctx.lineWidth = 1.5
+  ctx.beginPath()
+  ctx.moveTo(0, h * 0.74)
+  ctx.lineTo(w, h * 0.74)
+  ctx.stroke()
+}
+
+function drawContactShadow(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  opacity = 0.26,
+): void {
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.scale(1, ry / Math.max(1, rx))
+  const grad = ctx.createRadialGradient(0, 0, rx * 0.12, 0, 0, rx)
+  grad.addColorStop(0, `rgba(28, 25, 21, ${opacity})`)
+  grad.addColorStop(0.55, `rgba(28, 25, 21, ${opacity * 0.48})`)
+  grad.addColorStop(1, 'rgba(28, 25, 21, 0)')
+  ctx.fillStyle = grad
+  ctx.beginPath()
+  ctx.arc(0, 0, rx, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+}
+
 function drawCameraCutout(
   ctx: CanvasRenderingContext2D,
   style: CameraCutoutStyle,
@@ -296,63 +375,112 @@ function drawCameraCutout(
   caseY: number,
   caseW: number,
   caseH: number,
+  showGuides = false,
 ): void {
   ctx.save()
   let cx = caseX + caseW * 0.09
   let cy = caseY + caseH * 0.045
-  let cw = caseW * 0.34
-  let ch = caseW * 0.36
+  let cw = caseW * 0.36
+  let ch = caseW * 0.38
 
   if (style === 'center-island') {
-    cx = caseX + caseW * 0.36
-    cw = caseW * 0.28
-    ch = caseW * 0.28
+    cx = caseX + caseW * 0.35
+    cw = caseW * 0.3
+    ch = caseW * 0.3
   } else if (style === 'wide-bar') {
     cx = caseX + caseW * 0.08
     cw = caseW * 0.84
-    ch = caseW * 0.22
+    ch = caseW * 0.23
   }
 
-  // Camera cutout shadow & housing
-  ctx.fillStyle = '#141311'
-  drawRoundedRectPath(ctx, cx, cy, cw, ch, 16)
+  // Sculpted anodized camera bump + specular bezel
+  ctx.shadowColor = 'rgba(0,0,0,0.38)'
+  ctx.shadowBlur = 10
+  ctx.shadowOffsetY = 3
+  const bumpGrad = ctx.createLinearGradient(cx, cy, cx + cw, cy + ch)
+  bumpGrad.addColorStop(0, '#2a2826')
+  bumpGrad.addColorStop(1, '#121110')
+  ctx.fillStyle = bumpGrad
+  drawRoundedRectPath(ctx, cx, cy, cw, ch, 18)
   ctx.fill()
-  ctx.strokeStyle = '#c5a059'
+  ctx.shadowBlur = 0
+  ctx.shadowOffsetY = 0
+  ctx.strokeStyle = 'rgba(197, 160, 89, 0.72)'
   ctx.lineWidth = 2
   ctx.stroke()
 
-  // Lenses
-  ctx.fillStyle = '#2d2b27'
-  const lensR = Math.min(cw, ch) * 0.18
+  // Multi-lens sapphire glass rings
+  const lensR = Math.min(cw, ch) * 0.19
+  const lensPositions: Array<[number, number]> =
+    style === 'wide-bar'
+      ? [
+          [cx + cw * 0.2, cy + ch * 0.5],
+          [cx + cw * 0.44, cy + ch * 0.5],
+          [cx + cw * 0.68, cy + ch * 0.5],
+        ]
+      : [
+          [cx + cw * 0.32, cy + ch * 0.32],
+          [cx + cw * 0.68, cy + ch * 0.68],
+          [cx + cw * 0.32, cy + ch * 0.7],
+        ]
+
+  for (const [lx, ly] of lensPositions) {
+    ctx.fillStyle = '#09090b'
+    ctx.beginPath()
+    ctx.arc(lx, ly, lensR + 2, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = '#3f3f46'
+    ctx.lineWidth = 2
+    ctx.stroke()
+
+    const optic = ctx.createRadialGradient(lx - lensR * 0.3, ly - lensR * 0.3, 1, lx, ly, lensR * 0.75)
+    optic.addColorStop(0, '#4f46e5')
+    optic.addColorStop(0.55, '#1e1b4b')
+    optic.addColorStop(1, '#09090b')
+    ctx.fillStyle = optic
+    ctx.beginPath()
+    ctx.arc(lx, ly, lensR * 0.72, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  // Flash LED ring
+  ctx.fillStyle = '#fef3c7'
   ctx.beginPath()
-  ctx.arc(cx + cw * 0.32, cy + ch * 0.35, lensR, 0, Math.PI * 2)
-  ctx.arc(cx + cw * 0.68, cy + ch * 0.65, lensR, 0, Math.PI * 2)
+  ctx.arc(
+    style === 'wide-bar' ? cx + cw * 0.87 : cx + cw * 0.72,
+    style === 'wide-bar' ? cy + ch * 0.5 : cy + ch * 0.3,
+    lensR * 0.35,
+    0,
+    Math.PI * 2,
+  )
   ctx.fill()
 
-  // Protective red/gold dashed safe zone guard
-  ctx.setLineDash([5, 4])
-  ctx.strokeStyle = '#ef4444'
-  ctx.lineWidth = 1.5
-  drawRoundedRectPath(ctx, cx - 6, cy - 6, cw + 12, ch + 12, 20)
-  ctx.stroke()
+  if (showGuides) {
+    ctx.setLineDash([5, 4])
+    ctx.strokeStyle = '#ef4444'
+    ctx.lineWidth = 1.5
+    drawRoundedRectPath(ctx, cx - 6, cy - 6, cw + 12, ch + 12, 22)
+    ctx.stroke()
+  }
   ctx.restore()
 }
 
 /**
- * Renders the live 2D Product Mockup Preview onto an on-screen <canvas>.
+ * Renders a studio-realistic 2D Product Mockup Preview onto an on-screen <canvas>.
  */
 export function renderProductMockupCanvas(
   canvas: HTMLCanvasElement,
   printSheet: HTMLCanvasElement,
   config: CustomDesignConfig,
+  options: { showGuides?: boolean } = {},
 ): void {
+  const showGuides = Boolean(options.showGuides)
   const ctx = canvas.getContext('2d')!
   const w = canvas.width
   const h = canvas.height
 
   ctx.clearRect(0, 0, w, h)
-  ctx.fillStyle = '#f5efe6'
-  ctx.fillRect(0, 0, w, h)
+  drawStudioBackdrop(ctx, w, h, config.editorType === 'led-lamp')
 
   if (config.editorType === 'mug') {
     if (config.mugView === 'wrap') {
@@ -360,6 +488,7 @@ export function renderProductMockupCanvas(
       const mh = mw * (printSheet.height / printSheet.width)
       const mx = (w - mw) / 2
       const my = (h - mh) / 2
+      drawContactShadow(ctx, w / 2, my + mh + 18, mw * 0.52, 20, 0.18)
       ctx.drawImage(printSheet, mx, my, mw, mh)
       ctx.strokeStyle = '#c5a059'
       ctx.lineWidth = 2
@@ -367,63 +496,135 @@ export function renderProductMockupCanvas(
       return
     }
 
-    const bodyW = w * 0.5
-    const bodyH = h * 0.68
-    const bx = (w - bodyW) / 2 - (config.mugView === 'front' ? w * 0.04 : -w * 0.04)
-    const by = (h - bodyH) / 2
+    const bodyW = w * 0.45
+    const bodyH = h * 0.62
+    const bx = (w - bodyW) / 2 - (config.mugView === 'front' ? w * 0.045 : -w * 0.045)
+    const by = (h - bodyH) / 2 + 12
 
-    // Handle on right for front view, left for back view
+    // Floor contact shadow under mug + handle
+    drawContactShadow(ctx, bx + bodyW * 0.54, by + bodyH + 14, bodyW * 0.72, 24, 0.28)
+
+    // 3D Sculpted Ceramic C-Handle (outer glaze, dark underside, specular gleam)
     ctx.save()
-    ctx.strokeStyle = '#ece6dc'
-    ctx.lineWidth = 24
+    const handleCx = config.mugView === 'front' ? bx + bodyW - 6 : bx + 6
+    const handleCy = by + bodyH * 0.52
+    const handleR = bodyH * 0.26
+    const startAngle = config.mugView === 'front' ? -Math.PI / 2 : Math.PI / 2
+    const endAngle = config.mugView === 'front' ? Math.PI / 2 : (Math.PI * 3) / 2
+
+    ctx.lineCap = 'round'
+    ctx.strokeStyle = '#d5ccbf'
+    ctx.lineWidth = 30
     ctx.beginPath()
-    if (config.mugView === 'front') {
-      ctx.arc(bx + bodyW - 4, by + bodyH * 0.5, bodyH * 0.25, -Math.PI / 2, Math.PI / 2)
-    } else {
-      ctx.arc(bx + 4, by + bodyH * 0.5, bodyH * 0.25, Math.PI / 2, (Math.PI * 3) / 2)
-    }
+    ctx.arc(handleCx, handleCy + 4, handleR, startAngle, endAngle)
+    ctx.stroke()
+
+    ctx.strokeStyle = '#faf7f2'
+    ctx.lineWidth = 23
+    ctx.beginPath()
+    ctx.arc(handleCx, handleCy, handleR, startAngle, endAngle)
+    ctx.stroke()
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.82)'
+    ctx.lineWidth = 7
+    ctx.beginPath()
+    ctx.arc(handleCx, handleCy - 2, handleR - 2, startAngle + 0.25, endAngle - 0.25)
     ctx.stroke()
     ctx.restore()
 
-    // Ceramic mug body + slice of wrap print
+    // Ceramic cylinder body clipped cleanly
     ctx.save()
-    drawRoundedRectPath(ctx, bx, by, bodyW, bodyH, 22)
-    ctx.fillStyle = '#faf7f2'
+    drawRoundedRectPath(ctx, bx, by, bodyW, bodyH, 24)
+    const baseCeramic = ctx.createLinearGradient(bx, 0, bx + bodyW, 0)
+    baseCeramic.addColorStop(0, '#ebe4d8')
+    baseCeramic.addColorStop(0.26, '#ffffff')
+    baseCeramic.addColorStop(0.74, '#f8f5ef')
+    baseCeramic.addColorStop(1, '#ded6c9')
+    ctx.fillStyle = baseCeramic
     ctx.fill()
     ctx.clip()
 
-    const sx = config.mugView === 'front' ? 0 : printSheet.width * 0.48
+    // Slice wrap artwork proportionally with subtle vertical curve
+    const sx =
+      config.mugView === 'front'
+        ? config.mugPlacement === 'center'
+          ? printSheet.width * 0.24
+          : 0
+        : printSheet.width * 0.48
     const sw = printSheet.width * 0.52
-    ctx.drawImage(printSheet, sx, 0, sw, printSheet.height, bx, by + bodyH * 0.08, bodyW, bodyH * 0.84)
+    ctx.drawImage(printSheet, sx, 0, sw, printSheet.height, bx, by + bodyH * 0.09, bodyW, bodyH * 0.82)
 
-    // Cylindrical specular shading
-    const grad = ctx.createLinearGradient(bx, 0, bx + bodyW, 0)
-    grad.addColorStop(0, 'rgba(0,0,0,0.16)')
-    grad.addColorStop(0.25, 'rgba(255,255,255,0.22)')
-    grad.addColorStop(0.65, 'rgba(255,255,255,0)')
-    grad.addColorStop(1, 'rgba(0,0,0,0.18)')
-    ctx.fillStyle = grad
+    // Specular ceramic studio wrap lighting + ambient bottom shadow
+    const specGrad = ctx.createLinearGradient(bx, 0, bx + bodyW, 0)
+    specGrad.addColorStop(0, 'rgba(25,22,18,0.22)')
+    specGrad.addColorStop(0.18, 'rgba(255,255,255,0.06)')
+    specGrad.addColorStop(0.28, 'rgba(255,255,255,0.34)')
+    specGrad.addColorStop(0.42, 'rgba(255,255,255,0.03)')
+    specGrad.addColorStop(0.84, 'rgba(25,22,18,0.06)')
+    specGrad.addColorStop(1, 'rgba(25,22,18,0.26)')
+    ctx.fillStyle = specGrad
+    ctx.fillRect(bx, by, bodyW, bodyH)
+
+    const vShade = ctx.createLinearGradient(0, by, 0, by + bodyH)
+    vShade.addColorStop(0, 'rgba(0,0,0,0.06)')
+    vShade.addColorStop(0.1, 'rgba(255,255,255,0)')
+    vShade.addColorStop(0.92, 'rgba(0,0,0,0.02)')
+    vShade.addColorStop(1, 'rgba(0,0,0,0.12)')
+    ctx.fillStyle = vShade
     ctx.fillRect(bx, by, bodyW, bodyH)
     ctx.restore()
 
-    ctx.strokeStyle = '#d6cfc2'
-    ctx.lineWidth = 2
-    drawRoundedRectPath(ctx, bx, by, bodyW, bodyH, 22)
+    // Realistic Top Rim Ellipse (suggests hollow ceramic interior!)
+    ctx.save()
+    ctx.fillStyle = '#e7dfd3'
+    ctx.beginPath()
+    ctx.ellipse(bx + bodyW / 2, by + 8, bodyW * 0.495, 18, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = '#ffffff'
+    ctx.lineWidth = 3
+    ctx.stroke()
+
+    // Subtle interior depth gradient
+    const innerGrad = ctx.createLinearGradient(0, by - 8, 0, by + 22)
+    innerGrad.addColorStop(0, '#cfc4b4')
+    innerGrad.addColorStop(1, '#f4efe7')
+    ctx.fillStyle = innerGrad
+    ctx.beginPath()
+    ctx.ellipse(bx + bodyW / 2, by + 9, bodyW * 0.44, 13, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+
+    // Crisp rim outline
+    ctx.strokeStyle = 'rgba(205, 195, 180, 0.7)'
+    ctx.lineWidth = 1.5
+    drawRoundedRectPath(ctx, bx, by, bodyW, bodyH, 24)
     ctx.stroke()
     return
   }
 
   if (config.editorType === 'mobile-case') {
-    const caseH = h * 0.86
+    const caseH = h * 0.84
     const caseW = caseH * (9 / 19)
     const cx = (w - caseW) / 2
     const cy = (h - caseH) / 2
 
+    drawContactShadow(ctx, w / 2, cy + caseH + 14, caseW * 0.65, 16, 0.25)
+
+    // Matte bumper frame + side buttons
     ctx.save()
-    ctx.shadowColor = 'rgba(31, 29, 26, 0.2)'
-    ctx.shadowBlur = 24
     ctx.fillStyle = '#1f1d1a'
-    drawRoundedRectPath(ctx, cx - 8, cy - 8, caseW + 16, caseH + 16, 40)
+    ctx.fillRect(cx - 11, cy + caseH * 0.26, 4, 24)
+    ctx.fillRect(cx - 11, cy + caseH * 0.34, 4, 24)
+    ctx.fillRect(cx + caseW + 7, cy + caseH * 0.28, 4, 34)
+
+    ctx.shadowColor = 'rgba(24, 22, 18, 0.28)'
+    ctx.shadowBlur = 24
+    ctx.shadowOffsetY = 8
+    const frameGrad = ctx.createLinearGradient(cx - 8, cy, cx + caseW + 8, cy + caseH)
+    frameGrad.addColorStop(0, '#2a2825')
+    frameGrad.addColorStop(1, '#12110f')
+    ctx.fillStyle = frameGrad
+    drawRoundedRectPath(ctx, cx - 8, cy - 8, caseW + 16, caseH + 16, 42)
     ctx.fill()
     ctx.restore()
 
@@ -431,119 +632,188 @@ export function renderProductMockupCanvas(
     drawRoundedRectPath(ctx, cx, cy, caseW, caseH, 34)
     ctx.clip()
     ctx.drawImage(printSheet, cx, cy, caseW, caseH)
+
+    // Subtle glass-back diagonal sheen
+    const glassSheen = ctx.createLinearGradient(cx, cy, cx + caseW, cy + caseH * 0.65)
+    glassSheen.addColorStop(0, 'rgba(255,255,255,0.16)')
+    glassSheen.addColorStop(0.4, 'rgba(255,255,255,0.03)')
+    glassSheen.addColorStop(1, 'rgba(0,0,0,0.08)')
+    ctx.fillStyle = glassSheen
+    ctx.fillRect(cx, cy, caseW, caseH)
     ctx.restore()
 
-    drawCameraCutout(ctx, config.cameraCutout, cx, cy, caseW, caseH)
+    drawCameraCutout(ctx, config.cameraCutout, cx, cy, caseW, caseH, showGuides)
     return
   }
 
   if (config.editorType === 'photo-frame') {
-    const fw = w * 0.74
-    const fh = fw * 0.75
+    const fw = w * 0.68
+    const fh = fw * 0.72
     const fx = (w - fw) / 2
-    const fy = (h - fh) / 2
+    const fy = (h - fh) / 2 - 4
 
-    const frameColors: Record<CustomDesignConfig['frameStyle'], string> = {
-      'champagne-gold': '#c5a059',
-      'teak-wood': '#6e4728',
-      'slate-stone': '#4a4a48',
-      'crystal-glass': '#dce4e8',
+    drawContactShadow(ctx, w / 2, fy + fh + 32, fw * 0.56, 20, 0.24)
+
+    const frameThemes: Record<CustomDesignConfig['frameStyle'], [string, string, string]> = {
+      'champagne-gold': ['#dcc083', '#b89246', '#8d6d2e'],
+      'teak-wood': ['#825838', '#5c3b22', '#3c2514'],
+      'slate-stone': ['#5c5c58', '#3e3e3b', '#262624'],
+      'crystal-glass': ['#eef4f7', '#cddae1', '#a5b7c2'],
     }
+    const [fLight, fMid, fDark] = frameThemes[config.frameStyle]
 
+    // Outer bevelled moulding
     ctx.save()
-    ctx.shadowColor = 'rgba(0,0,0,0.22)'
-    ctx.shadowBlur = 22
-    ctx.fillStyle = frameColors[config.frameStyle]
-    drawRoundedRectPath(ctx, fx - 22, fy - 22, fw + 44, fh + 44, 14)
+    ctx.shadowColor = 'rgba(0,0,0,0.28)'
+    ctx.shadowBlur = 24
+    ctx.shadowOffsetY = 10
+    const mGrad = ctx.createLinearGradient(fx - 26, fy - 26, fx + fw + 26, fy + fh + 26)
+    mGrad.addColorStop(0, fLight)
+    mGrad.addColorStop(0.5, fMid)
+    mGrad.addColorStop(1, fDark)
+    ctx.fillStyle = mGrad
+    drawRoundedRectPath(ctx, fx - 26, fy - 26, fw + 52, fh + 52, 10)
     ctx.fill()
     ctx.restore()
 
+    // Museum ivory matboard
+    ctx.fillStyle = '#fcfaf6'
+    ctx.fillRect(fx - 10, fy - 10, fw + 20, fh + 20)
+
+    // Artwork print + inner shadow & glass glare reflection
+    ctx.save()
     ctx.drawImage(printSheet, fx, fy, fw, fh)
+    ctx.strokeStyle = 'rgba(0,0,0,0.16)'
+    ctx.lineWidth = 2
+    ctx.strokeRect(fx, fy, fw, fh)
+
+    const glare = ctx.createLinearGradient(fx, fy, fx + fw * 0.7, fy + fh * 0.7)
+    glare.addColorStop(0, 'rgba(255,255,255,0.18)')
+    glare.addColorStop(0.32, 'rgba(255,255,255,0.04)')
+    glare.addColorStop(0.35, 'rgba(255,255,255,0)')
+    ctx.fillStyle = glare
+    ctx.fillRect(fx, fy, fw, fh)
+    ctx.restore()
     return
   }
 
   if (config.editorType === 'cushion') {
-    const size = Math.min(w, h) * 0.78
+    const size = Math.min(w, h) * 0.74
     const cx = (w - size) / 2
-    const cy = (h - size) / 2
+    const cy = (h - size) / 2 - 4
+
+    drawContactShadow(ctx, w / 2, cy + size + 16, size * 0.5, 18, 0.25)
 
     ctx.save()
-    ctx.shadowColor = 'rgba(0,0,0,0.18)'
+    ctx.shadowColor = 'rgba(0,0,0,0.2)'
     ctx.shadowBlur = 22
-    drawRoundedRectPath(ctx, cx, cy, size, size, 38)
+    drawRoundedRectPath(ctx, cx, cy, size, size, 42)
     ctx.fillStyle = '#faf7f2'
     ctx.fill()
     ctx.clip()
     ctx.drawImage(printSheet, cx, cy, size, size)
 
-    const seamGrad = ctx.createRadialGradient(w / 2, h / 2, size * 0.25, w / 2, h / 2, size * 0.72)
-    seamGrad.addColorStop(0, 'rgba(255,255,255,0.08)')
-    seamGrad.addColorStop(1, 'rgba(0,0,0,0.14)')
+    // 3D plumped pillow pillowing radial shading
+    const seamGrad = ctx.createRadialGradient(w * 0.46, h * 0.44, size * 0.16, w / 2, h / 2, size * 0.72)
+    seamGrad.addColorStop(0, 'rgba(255,255,255,0.12)')
+    seamGrad.addColorStop(0.65, 'rgba(255,255,255,0)')
+    seamGrad.addColorStop(1, 'rgba(20,18,15,0.22)')
     ctx.fillStyle = seamGrad
     ctx.fillRect(cx, cy, size, size)
     ctx.restore()
 
-    ctx.strokeStyle = '#d6cfc2'
-    ctx.lineWidth = 3
-    drawRoundedRectPath(ctx, cx, cy, size, size, 38)
+    // Satin piping trim
+    ctx.strokeStyle = '#d4cabd'
+    ctx.lineWidth = 4
+    drawRoundedRectPath(ctx, cx, cy, size, size, 42)
     ctx.stroke()
     return
   }
 
   if (config.editorType === 'keychain') {
-    const size = Math.min(w, h) * 0.62
+    const size = Math.min(w, h) * 0.56
     const kx = (w - size) / 2
-    const ky = (h - size) / 2 + 24
+    const ky = (h - size) / 2 + 30
 
-    // Metallic keyring at top
+    drawContactShadow(ctx, w / 2, ky + size + 24, size * 0.44, 14, 0.2)
+
+    // Brushed steel split keyring + jump chain links
     ctx.save()
     ctx.strokeStyle = '#9ca3af'
-    ctx.lineWidth = 6
+    ctx.lineWidth = 7
     ctx.beginPath()
-    ctx.arc(w / 2, ky - 34, 24, 0, Math.PI * 2)
+    ctx.arc(w / 2, ky - 44, 24, 0, Math.PI * 2)
     ctx.stroke()
+    ctx.strokeStyle = '#f3f4f6'
+    ctx.lineWidth = 2.5
     ctx.beginPath()
-    ctx.moveTo(w / 2, ky - 10)
-    ctx.lineTo(w / 2, ky + 12)
+    ctx.arc(w / 2 - 2, ky - 46, 23, Math.PI * 0.85, Math.PI * 1.8)
     ctx.stroke()
+
+    ctx.strokeStyle = '#9ca3af'
+    ctx.lineWidth = 5
+    ctx.beginPath()
+    ctx.moveTo(w / 2, ky - 20)
+    ctx.lineTo(w / 2, ky + 10)
+    ctx.stroke()
+    ctx.restore()
+
+    ctx.save()
+    ctx.shadowColor = 'rgba(0,0,0,0.22)'
+    ctx.shadowBlur = 18
+    applyKeychainClip(ctx, config.keychainShape, kx, ky, size, size)
+    ctx.fillStyle = '#ffffff'
+    ctx.fill()
     ctx.restore()
 
     ctx.save()
     applyKeychainClip(ctx, config.keychainShape, kx, ky, size, size)
     ctx.clip()
     ctx.drawImage(printSheet, kx, ky, size, size)
+
+    const acrylicSheen = ctx.createLinearGradient(kx, ky, kx + size, ky + size * 0.6)
+    acrylicSheen.addColorStop(0, 'rgba(255,255,255,0.28)')
+    acrylicSheen.addColorStop(0.4, 'rgba(255,255,255,0)')
+    ctx.fillStyle = acrylicSheen
+    ctx.fillRect(kx, ky, size, size)
     ctx.restore()
 
     ctx.save()
     applyKeychainClip(ctx, config.keychainShape, kx, ky, size, size)
-    ctx.strokeStyle = '#9b7a38'
+    ctx.strokeStyle = '#b89246'
     ctx.lineWidth = 4
     ctx.stroke()
 
-    // Grommet hole guard
-    ctx.fillStyle = '#f5efe6'
+    ctx.fillStyle = '#e5e0d7'
     ctx.beginPath()
-    ctx.arc(w / 2, ky + size * 0.12, 8, 0, Math.PI * 2)
+    ctx.arc(w / 2, ky + size * 0.13, 8, 0, Math.PI * 2)
     ctx.fill()
     ctx.strokeStyle = '#9ca3af'
-    ctx.lineWidth = 2
+    ctx.lineWidth = 2.5
     ctx.stroke()
     ctx.restore()
     return
   }
 
   if (config.editorType === 'tshirt') {
-    const shirtW = w * 0.72
-    const shirtH = h * 0.82
+    const shirtW = w * 0.7
+    const shirtH = h * 0.8
     const sx = (w - shirtW) / 2
     const sy = (h - shirtH) / 2
 
-    // Clean T-shirt silhouette
+    drawContactShadow(ctx, w / 2, sy + shirtH + 10, shirtW * 0.4, 14, 0.22)
+
     ctx.save()
-    ctx.fillStyle = '#1f1d1a'
+    ctx.shadowColor = 'rgba(0,0,0,0.22)'
+    ctx.shadowBlur = 22
+    const cottonGrad = ctx.createLinearGradient(sx, sy, sx + shirtW, sy + shirtH)
+    cottonGrad.addColorStop(0, '#2a2825')
+    cottonGrad.addColorStop(0.5, '#1f1d1a')
+    cottonGrad.addColorStop(1, '#141311')
+    ctx.fillStyle = cottonGrad
     ctx.beginPath()
-    ctx.moveTo(sx + shirtW * 0.25, sy)
-    ctx.quadraticCurveTo(sx + shirtW * 0.5, sy + (config.apparelSide === 'front' ? 42 : 16), sx + shirtW * 0.75, sy)
+    ctx.moveTo(sx + shirtW * 0.26, sy)
+    ctx.quadraticCurveTo(sx + shirtW * 0.5, sy + (config.apparelSide === 'front' ? 44 : 18), sx + shirtW * 0.74, sy)
     ctx.lineTo(sx + shirtW, sy + shirtH * 0.24)
     ctx.lineTo(sx + shirtW * 0.85, sy + shirtH * 0.36)
     ctx.lineTo(sx + shirtW * 0.78, sy + shirtH * 0.3)
@@ -554,56 +824,103 @@ export function renderProductMockupCanvas(
     ctx.lineTo(sx, sy + shirtH * 0.24)
     ctx.closePath()
     ctx.fill()
+    ctx.restore()
 
-    // Printable area inside chest/back
-    const px = sx + shirtW * 0.3
-    const py = sy + shirtH * 0.22
-    const pw = shirtW * 0.4
+    // Collar rib neckline detail
+    ctx.save()
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)'
+    ctx.lineWidth = 4
+    ctx.beginPath()
+    ctx.moveTo(sx + shirtW * 0.26, sy)
+    ctx.quadraticCurveTo(sx + shirtW * 0.5, sy + (config.apparelSide === 'front' ? 44 : 18), sx + shirtW * 0.74, sy)
+    ctx.stroke()
+
+    const px = sx + shirtW * 0.31
+    const py = sy + shirtH * 0.23
+    const pw = shirtW * 0.38
     const ph = pw * (printSheet.height / printSheet.width)
     ctx.drawImage(printSheet, px, py, pw, ph)
-    ctx.strokeStyle = 'rgba(231, 215, 180, 0.5)'
-    ctx.setLineDash([4, 4])
-    ctx.strokeRect(px, py, pw, ph)
+
+    if (showGuides) {
+      ctx.strokeStyle = 'rgba(231, 215, 180, 0.72)'
+      ctx.setLineDash([5, 4])
+      ctx.lineWidth = 1.5
+      ctx.strokeRect(px, py, pw, ph)
+    }
     ctx.restore()
     return
   }
 
   if (config.editorType === 'led-lamp') {
-    const plateSize = Math.min(w, h) * 0.54
+    const plateSize = Math.min(w, h) * 0.52
     const px = (w - plateSize) / 2
-    const py = h * 0.1
+    const py = h * 0.09
 
-    // Illuminated acrylic plate
+    // Warm golden ambient aura behind glowing acrylic lamp
+    const glow = ctx.createRadialGradient(w / 2, py + plateSize * 0.65, 18, w / 2, py + plateSize * 0.55, plateSize * 0.9)
+    glow.addColorStop(0, 'rgba(251, 191, 36, 0.32)')
+    glow.addColorStop(0.55, 'rgba(245, 158, 11, 0.1)')
+    glow.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = glow
+    ctx.fillRect(0, 0, w, h)
+
+    drawContactShadow(ctx, w / 2, py + plateSize + 78, plateSize * 0.7, 18, 0.45)
+
+    // Illuminated etched acrylic plate
     ctx.save()
-    ctx.shadowColor = 'rgba(251, 191, 36, 0.35)'
-    ctx.shadowBlur = 28
-    drawRoundedRectPath(ctx, px, py, plateSize, plateSize, 20)
-    ctx.fillStyle = '#faf7f2'
+    ctx.shadowColor = 'rgba(251, 191, 36, 0.45)'
+    ctx.shadowBlur = 32
+    drawRoundedRectPath(ctx, px, py, plateSize, plateSize, 22)
+    ctx.fillStyle = '#fcfaf4'
     ctx.fill()
     ctx.clip()
     ctx.drawImage(printSheet, px, py, plateSize, plateSize)
+
+    const edgeGlow = ctx.createLinearGradient(0, py + plateSize, 0, py)
+    edgeGlow.addColorStop(0, 'rgba(251, 191, 36, 0.24)')
+    edgeGlow.addColorStop(0.35, 'rgba(255, 255, 255, 0)')
+    ctx.fillStyle = edgeGlow
+    ctx.fillRect(px, py, plateSize, plateSize)
     ctx.restore()
 
-    // Glowing LED slot + dark lamp base
+    ctx.strokeStyle = 'rgba(253, 230, 138, 0.7)'
+    ctx.lineWidth = 2.5
+    drawRoundedRectPath(ctx, px, py, plateSize, plateSize, 22)
+    ctx.stroke()
+
+    // Glowing LED slot + dark walnut lamp base
     ctx.fillStyle = '#fbbf24'
-    drawRoundedRectPath(ctx, w / 2 - plateSize * 0.42, py + plateSize + 4, plateSize * 0.84, 10, 5)
+    drawRoundedRectPath(ctx, w / 2 - plateSize * 0.42, py + plateSize + 2, plateSize * 0.84, 9, 4)
     ctx.fill()
 
-    ctx.fillStyle = '#1f1d1a'
-    drawRoundedRectPath(ctx, w / 2 - plateSize * 0.56, py + plateSize + 14, plateSize * 1.12, 64, 18)
+    const woodGrad = ctx.createLinearGradient(w / 2 - plateSize * 0.56, 0, w / 2 + plateSize * 0.56, 0)
+    woodGrad.addColorStop(0, '#3a2417')
+    woodGrad.addColorStop(0.5, '#593722')
+    woodGrad.addColorStop(1, '#2c1b10')
+    ctx.fillStyle = woodGrad
+    drawRoundedRectPath(ctx, w / 2 - plateSize * 0.56, py + plateSize + 10, plateSize * 1.12, 60, 18)
     ctx.fill()
     return
   }
 
-  // BOTTLE cylindrical mockup
-  const bw = w * 0.36
-  const bh = h * 0.74
+  // BOTTLE cylindrical studio mockup
+  const bw = w * 0.34
+  const bh = h * 0.7
   const bx = (w - bw) / 2
-  const by = (h - bh) / 2 + 16
+  const by = (h - bh) / 2 + 22
 
-  // Cap
+  drawContactShadow(ctx, w / 2, by + bh + 12, bw * 0.65, 16, 0.25)
+
+  // Matte black sipper cap + chrome collar
   ctx.fillStyle = '#1f1d1a'
-  drawRoundedRectPath(ctx, bx + bw * 0.24, by - 36, bw * 0.52, 40, 10)
+  drawRoundedRectPath(ctx, bx + bw * 0.26, by - 40, bw * 0.48, 36, 10)
+  ctx.fill()
+  const collarGrad = ctx.createLinearGradient(bx + bw * 0.24, 0, bx + bw * 0.76, 0)
+  collarGrad.addColorStop(0, '#9ca3af')
+  collarGrad.addColorStop(0.5, '#f3f4f6')
+  collarGrad.addColorStop(1, '#6b7280')
+  ctx.fillStyle = collarGrad
+  drawRoundedRectPath(ctx, bx + bw * 0.22, by - 10, bw * 0.56, 12, 4)
   ctx.fill()
 
   ctx.save()
@@ -614,16 +931,17 @@ export function renderProductMockupCanvas(
   ctx.drawImage(printSheet, bx, by + bh * 0.16, bw, bh * 0.74)
 
   const cylGrad = ctx.createLinearGradient(bx, 0, bx + bw, 0)
-  cylGrad.addColorStop(0, 'rgba(0,0,0,0.22)')
-  cylGrad.addColorStop(0.28, 'rgba(255,255,255,0.28)')
-  cylGrad.addColorStop(0.7, 'rgba(255,255,255,0)')
-  cylGrad.addColorStop(1, 'rgba(0,0,0,0.24)')
+  cylGrad.addColorStop(0, 'rgba(0,0,0,0.24)')
+  cylGrad.addColorStop(0.24, 'rgba(255,255,255,0.34)')
+  cylGrad.addColorStop(0.45, 'rgba(255,255,255,0.04)')
+  cylGrad.addColorStop(0.85, 'rgba(0,0,0,0.08)')
+  cylGrad.addColorStop(1, 'rgba(0,0,0,0.26)')
   ctx.fillStyle = cylGrad
   ctx.fillRect(bx, by, bw, bh)
   ctx.restore()
 
-  ctx.strokeStyle = '#9ca3af'
-  ctx.lineWidth = 2
+  ctx.strokeStyle = 'rgba(180, 172, 160, 0.8)'
+  ctx.lineWidth = 1.5
   drawRoundedRectPath(ctx, bx, by, bw, bh, 26)
   ctx.stroke()
 }
